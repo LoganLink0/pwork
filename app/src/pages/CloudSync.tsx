@@ -279,28 +279,31 @@ export function CloudSyncCards({ active }: { active: boolean }) {
                   aria-label="云端代理地址"
                 />
               </div>
-              <div className="set-row">
-                <label>账户 ID</label>
-                <input
-                  className="input"
-                  value={cloud.accountId}
-                  placeholder="32 位串（Cloudflare 控制台首页右侧）"
-                  onChange={(e) => { const next = { ...cloud, accountId: e.target.value }; setCloud(next); saveCloud(next) }}
-                  aria-label="账户 ID"
-                />
-              </div>
-              <div className="set-row">
-                <label>数据库 ID</label>
-                <input
-                  className="input"
-                  value={cloud.databaseId}
-                  placeholder="部署向导建库后自动生成"
-                  onChange={(e) => { const next = { ...cloud, databaseId: e.target.value }; setCloud(next); saveCloud(next) }}
-                  aria-label="数据库 ID"
-                />
-              </div>
               <details className="adv-block">
-                <summary>没有部署向导输出的 Token？展开改用 Cloudflare API Token（有 ptk_ 开头的 Token 就不用管这里）</summary>
+                {/* 审计第二批④收尾（2026-12-03）：账户/数据库 ID 在部署完成与配对导入两条
+                    主路径都会自动填好——手动部署或排查才需要动它们，折叠收纳（API Token
+                    既有折叠同款形态）；字段值照常持久化，折叠不影响已填内容 */}
+                <summary>部署或配对会自动填好账户 ID 与数据库 ID——手动部署、排查连接问题时展开填写</summary>
+                <div className="set-row" style={{ marginTop: 'var(--sp-3)' }}>
+                  <label>账户 ID</label>
+                  <input
+                    className="input"
+                    value={cloud.accountId}
+                    placeholder="32 位串（Cloudflare 控制台首页右侧）"
+                    onChange={(e) => { const next = { ...cloud, accountId: e.target.value }; setCloud(next); saveCloud(next) }}
+                    aria-label="账户 ID"
+                  />
+                </div>
+                <div className="set-row">
+                  <label>数据库 ID</label>
+                  <input
+                    className="input"
+                    value={cloud.databaseId}
+                    placeholder="部署向导建库后自动生成"
+                    onChange={(e) => { const next = { ...cloud, databaseId: e.target.value }; setCloud(next); saveCloud(next) }}
+                    aria-label="数据库 ID"
+                  />
+                </div>
                 <div className="set-row" style={{ marginTop: 'var(--sp-3)' }}>
                   <label>
                     API Token
