@@ -75,14 +75,20 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
         <br />
         自定义方式：<b style={{ color: 'var(--accent-text)' }}>把右边的动作卡片拖进左边轮盘的格子里</b>——拖到已有格子上是替换，拖到环的空白处是新增；格子右上角 × 删除。
       </div>
-      <div className="set-body">
+      <div className="set-body help-grid">
         {!isDesktopApp() && (
-          <div className="notice">
-            当前是浏览器版：轮盘是桌面版功能，这里可以预设格位（两边配置各自存本地）。浏览器版的同等入口是 <kbd>Ctrl</kbd>+<kbd>K</kbd> 命令面板。
+          <div className="help-cell help-span-full">
+            <div className="notice">
+              当前是浏览器版：轮盘是桌面版功能，这里可以预设格位（两边配置各自存本地）。浏览器版的同等入口是 <kbd>Ctrl</kbd>+<kbd>K</kbd> 命令面板。
+            </div>
           </div>
         )}
 
-        <div className="wheel-dnd">
+        {/* 格位与动作拆两格（对照稿）：HTML5 拖拽跨格子工作；wheel-dnd 保留为环的容器查询锚点
+            （环半径 100cqw 随格子宽自适应，容器变窄不再溢出） */}
+        <div className="help-cell" id="sec-wheel-slots">
+          <p className="help-cell-title">轮盘格位</p>
+          <div className="wheel-dnd">
           <div
             className={`wheel-ring wheel-edit-ring${dragOverRing ? ' drop-ready' : ''}`}
             onDragOver={(e) => {
@@ -117,7 +123,11 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
             ))}
             <div className="wheel-edit-center">{slots.length} / 8 格</div>
           </div>
+          </div>
+        </div>
 
+        <div className="help-cell" id="sec-wheel-actions">
+          <p className="help-cell-title">可选动作</p>
           <div className="wheel-actions">
             <div className="wgroup-title">可选动作——拖到左边轮盘里</div>
             {urlDraftFor && (

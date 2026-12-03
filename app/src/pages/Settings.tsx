@@ -565,8 +565,11 @@ export function Settings() {
           />
         </h2>
         <div className="desc">全量导出、导入、自动备份与备份位置——换机迁移也从这里走</div>
-        <div className="set-body">
+        <div className="set-body help-grid">
 
+          {/* 危险操作区（恢复到导入前=清数据、删除副本）保持单列通栏+确认红键语义，不进双列网格（对照稿红线） */}
+          <div className="help-cell help-span-full" id="sec-data-backup">
+            <p className="help-cell-title">备份与恢复</p>
           <div className="set-row">
             <label>
               全量备份
@@ -641,156 +644,7 @@ export function Settings() {
               </button>
             </div>
           )}
-          <div className="set-row">
-            <label>可读档案</label>
-            <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="每条数据一个 Markdown 文件的压缩包：可直接阅读、可导入其他工具，也可原样导回" onClick={() => void doExportArchive()}>
-              导出可读档案
-            </button>
-            {isDesktopApp() && (
-              <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="清空并按当前数据重建 vault 镜像文件夹（AppData\\vault）——镜像损坏或文件缺失时使用" onClick={() => void doRebuildMirror()}>
-                重建镜像文件夹
-              </button>
-            )}
-            {mirrorMsg && (
-              <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-                {mirrorMsg}
-              </span>
-            )}
-            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择解压后的档案文件夹（或多选 .md 文件），数据按修改时间新者为准合并进来">
-              导入可读档案
-              <input
-                type="file"
-                multiple
-                accept=".md,text/markdown"
-                {...({ webkitdirectory: '' } as Record<string, string>)}
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  if (e.target.files?.length) void doImportArchive(e.target.files)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-              人类可读的带走格式；恢复用上方的全量导出
-            </span>
-          </div>
-          <div className="set-row">
-            <label>书签 / 稍后读</label>
-            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择浏览器「导出书签」或 Raindrop / Pocket / Instapaper 导出的 HTML 文件；按网址去重，可重复导入，文件夹会转为标签">
-              导入书签 / 稍后读
-              <input
-                type="file"
-                accept=".html,.htm,text/html"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void doImportBookmarks(f)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-              把浏览器书签与稍后读（Raindrop / Pocket / Instapaper）带进条目库，历史数据搬家第一步
-            </span>
-          </div>
-          <div className="set-row">
-            <label>Markdown 文件夹</label>
-            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择 Obsidian / Logseq / 思源导出的文件夹或任意 md 库；宽容导入为速记（无需特定格式），按内容去重，文件夹转为标签">
-              导入 Markdown 文件夹
-              <input
-                type="file"
-                multiple
-                accept=".md,text/markdown"
-                {...({ webkitdirectory: '' } as Record<string, string>)}
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  if (e.target.files?.length) void doImportMarkdownFolder(e.target.files)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-              Obsidian / Logseq / 思源等任意 Markdown 库搬为速记，原样保留正文
-            </span>
-          </div>
-          <div className="set-row">
-            <label>笔记应用数据</label>
-            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="flomo：导出的 HTML；Notion：导出的 zip（Markdown & CSV）；Evernote / 印象笔记：导出的 .enex。按内容去重，导入为速记">
-              导入笔记应用数据
-              <input
-                type="file"
-                accept=".zip,.html,.htm,.enex"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void doImportNoteApp(f)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-              flomo（HTML）/ Notion（zip）/ Evernote·印象笔记（.enex）
-            </span>
-          </div>
-          {isDesktopApp() && (
-            <div className="set-row">
-              <label>外部接入</label>
-              <span className="val" style={{ fontSize: 'var(--fs-xs)', fontFamily: 'Cascadia Code, Consolas, monospace', userSelect: 'all' }}>
-                {libToken ?? '读取中…'}
-              </span>
-              <button
-                type="button"
-                className="btn-ghost"
-                style={{ flex: 'none' }}
-                title="复制接入令牌到剪贴板"
-                onClick={() => {
-                  if (!libToken) return
-                  void navigator.clipboard
-                    .writeText(libToken)
-                    .then(() => toast('ok', '接入令牌已复制'))
-                    .catch(() => toast('error', '复制失败——请手动选中复制'))
-                }}
-              >
-                复制令牌
-              </button>
-              <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
-                把上面这串令牌交给要接入的程序或 AI 助手，它就能往你的速记与待办里写内容（只增不删）——完整步骤见「帮助」页的「外部接入」
-                <details style={{ marginTop: 'var(--sp-2)' }}>
-                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>接口地址与字段（给开发接入用）</summary>
-                  <div style={{ paddingTop: 'var(--sp-2)', lineHeight: 1.9 }}>
-                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/notes</code>
-                    <br />
-                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/tasks</code>
-                    <br />
-                    请求头 Authorization: Bearer 令牌；notes 传 {'{body, title?, tags?}'}，tasks 传 {'{title, due?, recurrenceDays?}'}；
-                    MCP 客户端命令：<code>node 安装目录/mcp/pwork-mcp.mjs</code>（安装器已自带）
-                  </div>
-                </details>
-              </span>
-            </div>
-          )}
-          {!isDesktopApp() && storage?.supported && (
-            <div className="set-row">
-              <label>存储保护</label>
-              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>
-                {storage.persisted
-                  ? '已开启：浏览器承诺不清除本应用的数据'
-                  : '未开启：磁盘紧张时浏览器可能清除本应用数据（仍建议开自动备份）'}
-                {storage.usage != null && ` · 已用 ${humanBytes(storage.usage)}${storage.quota ? ` / 配额约 ${humanBytes(storage.quota)}` : ''}`}
-              </span>
-              {!storage.persisted && (
-                <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="向浏览器申请持久化存储保护，通常直接生效、无需确认" onClick={() => void applyPersistence()}>
-                  申请持久化保护
-                </button>
-              )}
-            </div>
-          )}
-          <div className="set-row">
-            <label>库内数据</label>
-            <span className="val tnum">
-              速记 {noteCount} 条 · 信源 {sources.length} 个 · 条目 {items.length} 条（近30天）· 回收站 {trashCount} · 备份格式 v2
-            </span>
-          </div>
+          {/* 自动备份与备份位置同属备份语义，重排进上方通栏格（行内容零改动） */}
           <div className="set-row">
             <label>自动备份</label>
             <div className="radio" role="radiogroup" aria-label="自动备份开关">
@@ -884,13 +738,178 @@ export function Settings() {
               {importMsg}
             </div>
           )}
+          </div>
+          <div className="help-cell" id="sec-data-export">
+            <p className="help-cell-title">导出带走</p>
+          <div className="set-row">
+            <label>可读档案</label>
+            <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="每条数据一个 Markdown 文件的压缩包：可直接阅读、可导入其他工具，也可原样导回" onClick={() => void doExportArchive()}>
+              导出可读档案
+            </button>
+            {isDesktopApp() && (
+              <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="清空并按当前数据重建 vault 镜像文件夹（AppData\\vault）——镜像损坏或文件缺失时使用" onClick={() => void doRebuildMirror()}>
+                重建镜像文件夹
+              </button>
+            )}
+            {mirrorMsg && (
+              <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+                {mirrorMsg}
+              </span>
+            )}
+            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择解压后的档案文件夹（或多选 .md 文件），数据按修改时间新者为准合并进来">
+              导入可读档案
+              <input
+                type="file"
+                multiple
+                accept=".md,text/markdown"
+                {...({ webkitdirectory: '' } as Record<string, string>)}
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files?.length) void doImportArchive(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+              人类可读的带走格式；恢复用上方的全量导出
+            </span>
+          </div>
+          </div>
+          <div className="help-cell" id="sec-data-import">
+            <p className="help-cell-title">从其他工具导入</p>
+          <div className="set-row">
+            <label>书签 / 稍后读</label>
+            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择浏览器「导出书签」或 Raindrop / Pocket / Instapaper 导出的 HTML 文件；按网址去重，可重复导入，文件夹会转为标签">
+              导入书签 / 稍后读
+              <input
+                type="file"
+                accept=".html,.htm,text/html"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void doImportBookmarks(f)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+              把浏览器书签与稍后读（Raindrop / Pocket / Instapaper）带进条目库，历史数据搬家第一步
+            </span>
+          </div>
+          <div className="set-row">
+            <label>Markdown 文件夹</label>
+            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="选择 Obsidian / Logseq / 思源导出的文件夹或任意 md 库；宽容导入为速记（无需特定格式），按内容去重，文件夹转为标签">
+              导入 Markdown 文件夹
+              <input
+                type="file"
+                multiple
+                accept=".md,text/markdown"
+                {...({ webkitdirectory: '' } as Record<string, string>)}
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files?.length) void doImportMarkdownFolder(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+              Obsidian / Logseq / 思源等任意 Markdown 库搬为速记，原样保留正文
+            </span>
+          </div>
+          <div className="set-row">
+            <label>笔记应用数据</label>
+            <label className="btn-ghost" style={{ cursor: 'pointer', flex: 'none', width: 'auto' }} title="flomo：导出的 HTML；Notion：导出的 zip（Markdown & CSV）；Evernote / 印象笔记：导出的 .enex。按内容去重，导入为速记">
+              导入笔记应用数据
+              <input
+                type="file"
+                accept=".zip,.html,.htm,.enex"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void doImportNoteApp(f)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+              flomo（HTML）/ Notion（zip）/ Evernote·印象笔记（.enex）
+            </span>
+          </div>
+          </div>
+          {isDesktopApp() && (
+            <div className="help-cell" id="sec-data-api">
+              <p className="help-cell-title">外部接入</p>
+            <div className="set-row">
+              <label>外部接入</label>
+              <span className="val" style={{ fontSize: 'var(--fs-xs)', fontFamily: 'Cascadia Code, Consolas, monospace', userSelect: 'all' }}>
+                {libToken ?? '读取中…'}
+              </span>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ flex: 'none' }}
+                title="复制接入令牌到剪贴板"
+                onClick={() => {
+                  if (!libToken) return
+                  void navigator.clipboard
+                    .writeText(libToken)
+                    .then(() => toast('ok', '接入令牌已复制'))
+                    .catch(() => toast('error', '复制失败——请手动选中复制'))
+                }}
+              >
+                复制令牌
+              </button>
+              <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
+                把上面这串令牌交给要接入的程序或 AI 助手，它就能往你的速记与待办里写内容（只增不删）——完整步骤见「帮助」页的「外部接入」
+                <details style={{ marginTop: 'var(--sp-2)' }}>
+                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>接口地址与字段（给开发接入用）</summary>
+                  <div style={{ paddingTop: 'var(--sp-2)', lineHeight: 1.9 }}>
+                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/notes</code>
+                    <br />
+                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/tasks</code>
+                    <br />
+                    请求头 Authorization: Bearer 令牌；notes 传 {'{body, title?, tags?}'}，tasks 传 {'{title, due?, recurrenceDays?}'}；
+                    MCP 客户端命令：<code>node 安装目录/mcp/pwork-mcp.mjs</code>（安装器已自带）
+                  </div>
+                </details>
+              </span>
+            </div>
+            </div>
+          )}
+          <div className="help-cell" id="sec-data-status">
+            <p className="help-cell-title">本机状态</p>
+          {!isDesktopApp() && storage?.supported && (
+            <div className="set-row">
+              <label>存储保护</label>
+              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>
+                {storage.persisted
+                  ? '已开启：浏览器承诺不清除本应用的数据'
+                  : '未开启：磁盘紧张时浏览器可能清除本应用数据（仍建议开自动备份）'}
+                {storage.usage != null && ` · 已用 ${humanBytes(storage.usage)}${storage.quota ? ` / 配额约 ${humanBytes(storage.quota)}` : ''}`}
+              </span>
+              {!storage.persisted && (
+                <button type="button" className="btn-ghost" style={{ flex: 'none' }} title="向浏览器申请持久化存储保护，通常直接生效、无需确认" onClick={() => void applyPersistence()}>
+                  申请持久化保护
+                </button>
+              )}
+            </div>
+          )}
+          <div className="set-row">
+            <label>库内数据</label>
+            <span className="val tnum">
+              速记 {noteCount} 条 · 信源 {sources.length} 个 · 条目 {items.length} 条（近30天）· 回收站 {trashCount} · 备份格式 v2
+            </span>
+          </div>
+          </div>
         </div>
       </div>
 
       <div className="set-card" data-tab="collect" style={{ display: tab === 'collect' ? undefined : 'none' }}>
         <h2>采集设置</h2>
         <div className="desc">写清你关注的领域——越相关越可能进日报；随使用随时调整</div>
-        <div className="set-body">
+        <div className="set-body help-grid">
+          <div className="help-cell" id="sec-collect-interest">
+            <p className="help-cell-title">兴趣与屏蔽</p>
           <div className="set-row">
             <label>兴趣域</label>
             <div className="chips" style={{ flex: 1 }}>
@@ -957,6 +976,9 @@ export function Settings() {
               {profileMsg || `据信息日报里你的「多推」投票归纳（需 ≥${PROFILE_MIN_WANTS} 条；攒够后打开应用也会自动更新）`}
             </span>
           </div>
+          </div>
+          <div className="help-cell" id="sec-collect-cloud">
+            <p className="help-cell-title">云端与转接</p>
           <div className="set-row">
             <label>同步到云端</label>
             <button type="button" className="btn-ghost" onClick={() => void syncPrefsToCloud()}>
@@ -976,6 +998,7 @@ export function Settings() {
               onChange={(e) => setConfig({ relayBase: e.target.value })}
               aria-label="RSS 转接服务地址"
             />
+          </div>
           </div>
         </div>
       </div>
@@ -1066,7 +1089,9 @@ export function Settings() {
           />
         </h2>
         <div className="desc">自带 Key，全工作台共用一把，复盘教练、写大纲、采集筛选都用到；不配或 AI 不可用时自动用内置规则，功能完整</div>
-        <div className="set-body">
+        <div className="set-body help-grid">
+          <div className="help-cell" id="sec-ai-mode">
+            <p className="help-cell-title">模式与厂商</p>
           <div className="set-row">
             <label>模式</label>
             <div className="radio">
@@ -1118,8 +1143,10 @@ export function Settings() {
               )}
             </div>
           </div>
+          </div>
           {ai.mode === 'llm' && (
-            <>
+            <div className="help-cell" id="sec-ai-conn">
+              <p className="help-cell-title">连接与密钥</p>
               <div className="set-row">
                 <label>接入方式</label>
                 {isDesktopApp() ? (
@@ -1341,7 +1368,7 @@ export function Settings() {
                   />
                 )}
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -1355,7 +1382,9 @@ export function Settings() {
       <div className="set-card" data-tab="notify" style={{ display: tab === 'notify' ? undefined : 'none' }}>
         <h2>通知设置</h2>
         <div className="desc">应用不在眼前时，把要紧事送到系统通知。每类每天最多提醒一次，不会变成噪音。</div>
-        <div className="set-body">
+        <div className="set-body help-grid">
+          <div className="help-cell" id="sec-notify-items">
+            <p className="help-cell-title">提醒项</p>
           {([
             ['tasks', '待办到期', '有过期未办的待办时早上提醒一次'],
             ['review', '复盘节奏', '距上次复盘超过一周时提醒一次'],
@@ -1376,7 +1405,10 @@ export function Settings() {
             </div>
           ))}
           {notifyMsg && <div className="set-row"><label></label><span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{notifyMsg}</span></div>}
+          </div>
           {isDesktopApp() && (
+            <div className="help-cell" id="sec-notify-bridge">
+              <p className="help-cell-title">Shell 通知桥</p>
             <div className="set-row" style={{ alignItems: 'flex-start' }}>
               <label>Shell 通知桥</label>
               <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>
@@ -1427,12 +1459,15 @@ export function Settings() {
                 {bridgeMsg && <><br /><span style={{ color: 'var(--ink-soft)' }}>{bridgeMsg}</span></>}
               </span>
             </div>
+            </div>
           )}
+          <div className="help-cell help-span-full">
           <div className="set-row">
             <label>说明</label>
             <span className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
               {isDesktopApp() ? '桌面版通知走系统通知中心；未配置的项不会发任何通知。' : '网页版需要浏览器授权通知权限（点开关时申请）；关着网页就完全不发。'}
             </span>
+          </div>
           </div>
         </div>
       </div>
@@ -1498,7 +1533,9 @@ export function Settings() {
       </div>
         </div>
 
-        {/* 宽幅双栏右栏（第二批）：状态速览——实时状态点击跳对应设置卡；窄屏整体隐藏 */}
+        {/* 宽幅双栏右栏（第二批）：状态速览——实时状态点击跳对应设置卡；窄屏整体隐藏。
+            第 7 批补「本页小节」卡（与帮助页同款交互）：按当前分类列分组卡锚点，点击平滑直达；
+            条件格按当前状态列入（AI 连接格、通知 Shell 桥、数据外部接入格），无分格的分类不渲染 */}
         <aside className="wide-aside" aria-label="状态速览">
           <div className="aside-card">
             <h3>状态速览</h3>
@@ -1519,6 +1556,68 @@ export function Settings() {
             <div className="kv"><span>AI 接入</span><button type="button" className="mini-btn" onClick={() => setSearchParams({ tab: 'ai' }, { replace: true })}>AI 设置 →</button></div>
             <div className="kv"><span>外观与字号</span><button type="button" className="mini-btn" onClick={() => setSearchParams({ tab: 'prefs' }, { replace: true })}>显示设置 →</button></div>
           </div>
+          {(() => {
+            const sections: { id: string; label: string }[] = []
+            if (tab === 'data') {
+              sections.push(
+                { id: 'sec-data-backup', label: '备份与恢复' },
+                { id: 'sec-data-export', label: '导出带走' },
+                { id: 'sec-data-import', label: '从其他工具导入' },
+              )
+              if (isDesktopApp()) sections.push({ id: 'sec-data-api', label: '外部接入' })
+              sections.push({ id: 'sec-data-status', label: '本机状态' })
+            } else if (tab === 'collect') {
+              sections.push(
+                { id: 'sec-collect-interest', label: '兴趣与屏蔽' },
+                { id: 'sec-collect-cloud', label: '云端与转接' },
+              )
+            } else if (tab === 'keys') {
+              sections.push(
+                { id: 'sec-keys-global', label: '全局键位' },
+                { id: 'sec-keys-app', label: '应用内键位' },
+              )
+            } else if (tab === 'wheel') {
+              sections.push(
+                { id: 'sec-wheel-slots', label: '轮盘格位' },
+                { id: 'sec-wheel-actions', label: '可选动作' },
+              )
+            } else if (tab === 'isle') {
+              sections.push(
+                { id: 'sec-isle-display', label: '显示与收纳' },
+                { id: 'sec-isle-pos', label: '位置' },
+              )
+            } else if (tab === 'notify') {
+              sections.push({ id: 'sec-notify-items', label: '提醒项' })
+              if (isDesktopApp()) sections.push({ id: 'sec-notify-bridge', label: 'Shell 通知桥' })
+            } else if (tab === 'cloud') {
+              sections.push(
+                { id: 'sec-cloud-conn', label: '连接配置' },
+                { id: 'sec-cloud-sync', label: '同步与连通' },
+                { id: 'sec-cloud-schedule', label: '云端抓取时间' },
+                { id: 'sec-cloud-device', label: '设备同步' },
+              )
+            } else if (tab === 'ai') {
+              sections.push({ id: 'sec-ai-mode', label: '模式与厂商' })
+              if (ai.mode === 'llm') sections.push({ id: 'sec-ai-conn', label: '连接与密钥' })
+            }
+            if (sections.length === 0) return null
+            return (
+              <div className="aside-card">
+                <h3>本页小节</h3>
+                {sections.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="btn-ghost"
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '4px 0', border: 'none', background: 'none', color: 'var(--ink-soft)', fontSize: 'var(--fs-sm)', cursor: 'pointer' }}
+                    onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )
+          })()}
         </aside>
       </div>
     </section>

@@ -537,12 +537,14 @@
 .settings-page.content-wide {
   max-width: 1560px;
 }
-/* 帮助页分节卡片网格（第 7 批利用率整改）：内容列按小节切卡，≥832px 容器自动双列
+/* 帮助/设置页分节卡片网格（第 7 批利用率整改）：内容列按小节切卡，≥832px 容器自动双列
    （1600 视口列宽 837 → 两列；1920 列宽 1100 → 两列行宽回到可读阈），窄容器自然折单列。
-   卡片可通栏（help-span-full：流向图/反馈条等横幅内容）；卡片带 id 供右栏「本页小节」锚点 */
+   auto-fill 而非 auto-fit：分组后可能只剩一张卡（如 AI 规则模式），auto-fit 会把空轨道
+   折叠让单卡撑满整行（行宽超可读阈），auto-fill 保留空轨道让单卡保持半宽。
+   卡片可通栏（help-span-full：危险操作区/流向图等横幅内容）；卡片带 id 供右栏「本页小节」锚点 */
 .help-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
   gap: var(--sp-3);
   align-items: start;
 }
@@ -559,6 +561,13 @@
 }
 .help-cell .set-row:last-child {
   margin-bottom: 0;
+}
+/* 分格组名（第 7 批设置页）：分组卡顶部的小标题，词汇取自对照稿与界面既有说法 */
+.help-cell-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 var(--sp-2);
 }
 .help-span-full {
   grid-column: 1 / -1;

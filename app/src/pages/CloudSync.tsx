@@ -222,7 +222,10 @@ export function CloudSyncCards({ active }: { active: boolean }) {
           不确定自己需不需要云端？<Link to="/help">看帮助 → 配置指南</Link>——不配云端，一切功能照常。
           <b>大陆网络建议用 D1 直连</b>（workers.dev 域名常被阻断）。
         </div>
-        <div className="set-body">
+        <div className="set-body help-grid">
+          {/* 连接卡按表单语义切三格（第 7 批）：连接配置 / 配对到手机（仅 D1 模式）/ 同步与连通 */}
+          <div className="help-cell" id="sec-cloud-conn">
+            <p className="help-cell-title">连接配置</p>
           <div className="set-row">
             <label>模式</label>
             <div className="radio" role="radiogroup" aria-label="同步模式">
@@ -322,6 +325,12 @@ export function CloudSyncCards({ active }: { active: boolean }) {
                   />
                 </div>
               </details>
+            </>
+          )}
+          </div>
+          {cloud.mode !== 'endpoint' && (
+          <div className="help-cell" id="sec-cloud-pair">
+            <p className="help-cell-title">配对到手机</p>
               <div className="set-row">
                 <label>
                   配对到手机
@@ -371,9 +380,11 @@ export function CloudSyncCards({ active }: { active: boolean }) {
                   <span style={{ fontSize: 13, color: 'var(--accent-text)', flex: 1 }}>{pairingMsg}</span>
                 </div>
               )}
-            </>
+          </div>
           )}
 
+          <div className="help-cell" id="sec-cloud-sync">
+            <p className="help-cell-title">同步与连通</p>
           <div className="set-row">
             <label>同步</label>
             <button type="button" className="btn-primary" disabled={cloudBusy} onClick={() => void doSync()} data-testid="cloud-sync">
@@ -416,10 +427,11 @@ export function CloudSyncCards({ active }: { active: boolean }) {
               {cloudMsg}
             </div>
           )}
+          </div>
         </div>
       </div>
 
-      <div className="set-card">
+      <div className="set-card" id="sec-cloud-schedule">
         <h2>云端抓取时间</h2>
         <div className="desc">云端 7×24 按北京时间整点自动抓信源，在这里改即生效，不用重新部署</div>
         <div className="set-body">
@@ -452,7 +464,7 @@ export function CloudSyncCards({ active }: { active: boolean }) {
         </div>
       </div>
 
-      <div className="set-card">
+      <div className="set-card" id="sec-cloud-device">
         <h2>
           设备同步
           <InfoTip

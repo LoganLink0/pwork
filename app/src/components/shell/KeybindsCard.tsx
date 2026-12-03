@@ -49,50 +49,88 @@ export function KeybindsCard({ active }: { active: boolean }) {
     <div className="set-card" data-tab="wheel" style={{ display: active ? undefined : 'none' }}>
       <h2>键位设置</h2>
       <div className="desc">按自己的习惯改键位。命令面板的 / 永远可用；改键后帮助页的快捷键表同步更新。工具轮盘的格位编辑在旁边「工具轮盘」分类。</div>
-      <div className="set-body">
-        {KEYBIND_ACTIONS.map(({ key, label, desc }) => (
-          <div className="set-row" key={key}>
-            <label>{label}</label>
-            <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{desc}</span>
-            {recording === key ? (
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ flex: 'none', minWidth: 96 }}
-                autoFocus
-                onKeyDown={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  if (e.key === 'Escape') {
-                    setRecording(null)
-                    return
-                  }
-                  commit(key, comboFromEvent(e))
-                }}
-              >
-                按下新键位…
-              </button>
-            ) : (
-              <button type="button" className="btn-ghost" style={{ flex: 'none', minWidth: 96 }} onClick={() => setRecording(key)}>
-                {displayCombo(kb[key])}
-              </button>
-            )}
+      <div className="set-body help-grid">
+        {/* 全局键=其他应用在前台也生效（与 commit 的 isGlobalKey 同一口径）；其余为应用内键位 */}
+        <div className="help-cell" id="sec-keys-global">
+          <p className="help-cell-title">全局键位</p>
+          {KEYBIND_ACTIONS.filter(({ key }) => key === 'wheel' || key === 'topmost' || key === 'clipboard').map(({ key, label, desc }) => (
+            <div className="set-row" key={key}>
+              <label>{label}</label>
+              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{desc}</span>
+              {recording === key ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ flex: 'none', minWidth: 96 }}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    if (e.key === 'Escape') {
+                      setRecording(null)
+                      return
+                    }
+                    commit(key, comboFromEvent(e))
+                  }}
+                >
+                  按下新键位…
+                </button>
+              ) : (
+                <button type="button" className="btn-ghost" style={{ flex: 'none', minWidth: 96 }} onClick={() => setRecording(key)}>
+                  {displayCombo(kb[key])}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="help-cell" id="sec-keys-app">
+          <p className="help-cell-title">应用内键位</p>
+          {KEYBIND_ACTIONS.filter(({ key }) => key !== 'wheel' && key !== 'topmost' && key !== 'clipboard').map(({ key, label, desc }) => (
+            <div className="set-row" key={key}>
+              <label>{label}</label>
+              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{desc}</span>
+              {recording === key ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ flex: 'none', minWidth: 96 }}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    if (e.key === 'Escape') {
+                      setRecording(null)
+                      return
+                    }
+                    commit(key, comboFromEvent(e))
+                  }}
+                >
+                  按下新键位…
+                </button>
+              ) : (
+                <button type="button" className="btn-ghost" style={{ flex: 'none', minWidth: 96 }} onClick={() => setRecording(key)}>
+                  {displayCombo(kb[key])}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="help-cell help-span-full">
+          <div className="set-row">
+            <label>重置</label>
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ flex: 'none' }}
+              onClick={() => {
+                setKb(defaultKeybinds())
+                saveKeybinds(defaultKeybinds())
+                toast('ok', '已恢复默认键位')
+              }}
+            >
+              恢复默认键位
+            </button>
           </div>
-        ))}
-        <div className="set-row">
-          <label>重置</label>
-          <button
-            type="button"
-            className="btn-ghost"
-            style={{ flex: 'none' }}
-            onClick={() => {
-              setKb(defaultKeybinds())
-              saveKeybinds(defaultKeybinds())
-              toast('ok', '已恢复默认键位')
-            }}
-          >
-            恢复默认键位
-          </button>
         </div>
       </div>
     </div>

@@ -87,7 +87,9 @@ export function IsleSettingsCard({ active }: { active: boolean }) {
     <div className="set-card" data-tab="isle" style={{ display: active ? undefined : 'none' }}>
       <h2>胶囊岛</h2>
       <div className="desc">桌面上的常驻小 P：拖到屏幕边缘（上缘或左右侧）时收成迷你锚点、本体完全隐藏，悬停锚点即可展开；拖到屏幕中间则以完整横条驻留，双击横条收回顶部收纳；点击横条上的 LOGO 问小 P，点击横条其他部位打开 PWORK，有任务进行时岛会自动展开提醒；开关关闭后屏上完全隐藏</div>
-      <div className="set-body">
+      <div className="set-body help-grid">
+        <div className="help-cell" id="sec-isle-display">
+          <p className="help-cell-title">显示与收纳</p>
         <div className="set-row">
           <label>显示</label>
           <div className="radio">
@@ -112,12 +114,16 @@ export function IsleSettingsCard({ active }: { active: boolean }) {
           </div>
           <span className="val">关：拖到屏幕边缘也保持完整横条，不收成迷你锚点</span>
         </div>
+        </div>
+        <div className="help-cell" id="sec-isle-pos">
+          <p className="help-cell-title">位置</p>
         <div className="set-row">
           <label>位置</label>
           <button type="button" className="btn-ghost" onClick={resetPos}>
             重置到屏幕顶部居中
           </button>
           <span className="val">平时按住拖动即可换位置，找不到时用这里一键收回顶部收纳</span>
+        </div>
         </div>
       </div>
     </div>
