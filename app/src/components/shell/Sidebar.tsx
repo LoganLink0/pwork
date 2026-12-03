@@ -26,7 +26,7 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
 const ANNOUNCES = [
   {
     title: `${__APP_VERSION__} 更新`,
-    desc: '锚点尺寸自动归一；未配 AI 也能问小 P',
+    desc: '设置页与帮助页改版分节卡片，长表单一屏收纳',
     to: 'https://loganlink0.github.io/pwork/#changelog',
     internal: false,
   },

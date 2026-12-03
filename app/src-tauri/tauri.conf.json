@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "PWORK",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "identifier": "com.pwork.workbench",
   "build": {
     "frontendDist": "../dist",
