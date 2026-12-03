@@ -537,6 +537,32 @@
 .settings-page.content-wide {
   max-width: 1560px;
 }
+/* 帮助页分节卡片网格（第 7 批利用率整改）：内容列按小节切卡，≥832px 容器自动双列
+   （1600 视口列宽 837 → 两列；1920 列宽 1100 → 两列行宽回到可读阈），窄容器自然折单列。
+   卡片可通栏（help-span-full：流向图/反馈条等横幅内容）；卡片带 id 供右栏「本页小节」锚点 */
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--sp-3);
+  align-items: start;
+}
+.help-cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  min-width: 0;
+  overflow: hidden;
+}
+.help-cell .set-row {
+  margin: 0 0 var(--sp-2);
+}
+.help-cell .set-row:last-child {
+  margin-bottom: 0;
+}
+.help-span-full {
+  grid-column: 1 / -1;
+}
 /* 偏好中心/数据/帮助共用本布局：标题下间距统一由 gap 提供，页头自带 margin 会造成两页不一致 */
 .settings-page .page-head {
   margin-bottom: 0;
