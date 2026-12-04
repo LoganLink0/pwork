@@ -90,6 +90,19 @@
   margin-right: 6px;
   line-height: 1.4;
 }
+/* 为什么推给你（第 12 批 33）：必看条目的评分理由默认亮出——轻一行淡色，
+   不与「小 P 读」摘要抢视觉（摘要=内容，理由=排序依据，功能不同色阶不同） */
+.digest-item .d-why {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  margin: var(--sp-1) 0;
+  overflow-wrap: anywhere;
+}
+.digest-item .d-why-tag {
+  color: var(--ink-soft);
+  font-weight: 600;
+  margin-right: 6px;
+}
 .digest-item .d-meta {
   display: flex;
   align-items: center;

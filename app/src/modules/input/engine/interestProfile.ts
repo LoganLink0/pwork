@@ -37,6 +37,40 @@ export function underestimatedWants(items: Item[]): string[] {
     .map((i) => i.title)
 }
 
+/** 画像透视（第 12 批 backlog 35）：近 30 天每个兴趣词实际命中多少条——
+ *  评分时命中词记进 tags（rules.ts），此处按词聚合出「小 P 认为你关心什么、实际命中如何」。
+ *  已筛除（discarded）与已删除的不算：画像透视反映的是真正进入日报视野的命中。 */
+export interface InterestHitStat {
+  word: string
+  hits: number
+  /** 最近一次命中时间（ISO，无命中为 null） */
+  lastAt: string | null
+}
+
+export function interestHitStats(items: Item[], interests: string[], now = new Date()): InterestHitStat[] {
+  const cutoff = now.getTime() - 30 * 86_400_000
+  const stat = new Map<string, { hits: number; lastAt: string | null }>(
+    interests
+      .map((w) => w.trim())
+      .filter((w) => w !== '')
+      .map((w) => [w, { hits: 0, lastAt: null }] as const),
+  )
+  for (const it of items) {
+    if (it.deletedAt || it.stage === 'discarded') continue
+    const t = Date.parse(it.fetchedAt)
+    if (!Number.isFinite(t) || t < cutoff) continue
+    for (const tag of it.tags ?? []) {
+      const s = stat.get(tag)
+      if (!s) continue
+      s.hits++
+      if (!s.lastAt || it.fetchedAt > s.lastAt) s.lastAt = it.fetchedAt
+    }
+  }
+  return [...stat.entries()]
+    .map(([word, s]) => ({ word, hits: s.hits, lastAt: s.lastAt }))
+    .sort((a, b) => b.hits - a.hits || a.word.localeCompare(b.word))
+}
+
 /** 解析 AI 回复中的词表（容错：截取首个 JSON 对象，字段校验+去重+截断） */
 export function parseInterests(reply: string): string[] {
   const m = reply.match(/\{[\s\S]*\}/)

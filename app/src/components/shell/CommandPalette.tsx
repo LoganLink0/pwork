@@ -8,6 +8,7 @@ import { useUi } from '../../store/ui'
 import { useActivity } from '../../store/activity'
 import { searchAll, KIND_LABEL, type SearchHit } from '../../engine/searchAll'
 import { askLibrary, type AskAiSource } from '../../engine/askAi'
+import { LITTLEP_TONES, loadLittlepTone, saveLittlepTone, type LittlepTone } from '../../engine/littlepTone'
 import { runLocalIntent, isScheduleIntent } from '../../engine/intent'
 import { llmConfigured } from '../../modules/review/engine/coach'
 import { listSavedFilters, describeFilterState, type SavedFilter } from '../../engine/savedFilters'
@@ -62,6 +63,8 @@ function PaletteDialog() {
   const [libraryHits, setLibraryHits] = useState<SearchHit[]>([])
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([])
   const [ask, setAsk] = useState<{ phase: AskPhase; answer?: string; sources?: AskAiSource[]; error?: string }>({ phase: 'idle' })
+  // 问小 P 回答语气（第 12 批 backlog 37）：面板内三档即时切换，下一条回答生效
+  const [tone, setTone] = useState<LittlepTone>(() => loadLittlepTone())
   const askRef = useRef(ask)
   askRef.current = ask
 
@@ -320,7 +323,24 @@ function PaletteDialog() {
           )}
           {ask.phase === 'done' && (
             <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
-              <div className="p-group">小 P 回答（基于你库里的内容）</div>
+              <div className="p-group" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-2)' }}>
+                <span>小 P 回答（基于你库里的内容）</span>
+                <span role="group" aria-label="回答语气" style={{ display: 'inline-flex', gap: 2 }}>
+                  {LITTLEP_TONES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="mini-btn"
+                      style={tone === t.id ? { color: 'var(--accent-text)', fontWeight: 600 } : { color: 'var(--ink-faint)' }}
+                      title={`回答语气：${t.label}${tone === t.id ? '（当前）' : ''}——点击切换，对下一条回答生效`}
+                      aria-pressed={tone === t.id}
+                      onClick={() => { setTone(t.id); saveLittlepTone(t.id) }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </span>
+              </div>
               <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-sm)', lineHeight: 1.7, padding: 'var(--sp-2) 0' }}>{ask.answer}</div>
               {(ask.sources?.length ?? 0) > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-2)', paddingTop: 'var(--sp-2)' }}>

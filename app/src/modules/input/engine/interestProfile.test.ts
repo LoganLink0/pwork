@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseInterests, wantTitles, underestimatedWants, PROFILE_MIN_WANTS } from './interestProfile'
+import { parseInterests, wantTitles, underestimatedWants, interestHitStats, PROFILE_MIN_WANTS } from './interestProfile'
 import { newId } from '../../../db/repo'
 import type { Item } from '../../../types/models'
 
@@ -82,5 +82,61 @@ describe('parseInterests（AI 回复容错解析）', () => {
 
   it('启用门槛为常量（当前 20），防止意外改动破坏契约', () => {
     expect(PROFILE_MIN_WANTS).toBe(20)
+  })
+})
+
+describe('interestHitStats（第 12 批 35 画像透视：近 30 天每词实际命中）', () => {
+  const NOW = new Date('2026-12-04T12:00:00.000Z')
+  function mkItem(tags: string[], daysAgo: number, stage: Item['stage'] = 'scored', deleted = false): Item {
+    const t = new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString()
+    return {
+      id: newId('itm'),
+      sourceId: 's',
+      sourceName: '源',
+      url: `https://a.com/${newId('x')}`,
+      title: 't',
+      summary: '',
+      fingerprint: newId('fp'),
+      eventGroup: null,
+      publishedAt: null,
+      fetchedAt: t,
+      stage,
+      score: { total: 50, source: 1, novelty: 1, relevance: 0.5, utility: 0.3 },
+      scoreReason: 'r',
+      aiBy: 'rules',
+      tags,
+      otFlag: null,
+      expiresAt: null,
+      annotation: { notes: '', vote: null, keepForever: false, linkedReviewId: null },
+      createdAt: t,
+      updatedAt: t,
+      schemaVersion: 1,
+      ...(deleted ? { deletedAt: t } : {}),
+    } as Item
+  }
+
+  it('按词聚合计数、命中数降序、0 命中词也保留（画像失效词可见）', () => {
+    const items = [
+      mkItem(['独立开发', 'example.com'], 1),
+      mkItem(['独立开发', '增长打法'], 3),
+      mkItem(['独立开发'], 5),
+    ]
+    const stats = interestHitStats(items, ['独立开发', '增长打法', '冷门词'], NOW)
+    expect(stats[0]).toEqual({ word: '独立开发', hits: 3, lastAt: items[0]!.fetchedAt })
+    const grow = stats.find((s) => s.word === '增长打法')!
+    expect(grow.hits).toBe(1)
+    expect(stats.find((s) => s.word === '冷门词')).toEqual({ word: '冷门词', hits: 0, lastAt: null })
+  })
+
+  it('已筛除与已删除不计；30 天窗口外不计；tags 里的域名不在词表就不计', () => {
+    const items = [
+      mkItem(['独立开发'], 1, 'discarded'),
+      mkItem(['独立开发'], 1, 'scored', true),
+      mkItem(['独立开发'], 40),
+      mkItem(['example.com'], 1),
+    ]
+    const stats = interestHitStats(items, ['独立开发', '增长打法'], NOW)
+    expect(stats.find((s) => s.word === '独立开发')!.hits).toBe(0)
+    expect(stats.find((s) => s.word === '增长打法')!.hits).toBe(0)
   })
 })

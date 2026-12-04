@@ -31,7 +31,7 @@ import { queryStorageStatus, requestPersistence, humanBytes, type StorageStatus 
 import { rebuildMirror } from '../db/storage/mirror'
 import { loadNotifyConfig, saveNotifyConfig, type NotifyConfig } from '../engine/notify'
 import type { ImportResult } from '../db/backup'
-import { refreshInterestProfile, PROFILE_MIN_WANTS } from '../modules/input/engine/interestProfile'
+import { refreshInterestProfile, interestHitStats, PROFILE_MIN_WANTS } from '../modules/input/engine/interestProfile'
 import type { ErrorLogEntry } from '../types/models'
 import { SettingsNav } from '../components/shell/SettingsNav'
 import { WheelSettingsCard } from '../components/shell/WheelSettingsCard'
@@ -976,6 +976,40 @@ export function Settings() {
               {profileMsg || `据信息日报里你的「多推」投票归纳（需 ≥${PROFILE_MIN_WANTS} 条；攒够后打开应用也会自动更新）`}
             </span>
           </div>
+          {/* 画像透视（第 12 批 backlog 35）：小 P 认为你关心什么、近 30 天实际命中如何——
+              看得到才真正只属于你；命中 0 次的词也在列（画像失效词一眼可见） */}
+          {(() => {
+            const stats = interestHitStats(items, config.interests)
+            const prof = (() => { try { return JSON.parse(localStorage.getItem('pwork-profile') ?? 'null') as { at: string; wants: number } | null } catch { return null } })()
+            if (stats.length === 0) return null
+            return (
+              <div className="set-row" style={{ alignItems: 'flex-start' }}>
+                <label>画像透视</label>
+                <details style={{ flex: 1, minWidth: 0 }}>
+                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)', fontSize: 'var(--fs-xs)' }}>
+                    近 30 天命中 {stats.reduce((s, x) => s + x.hits, 0)} 条 · 点击展开每个兴趣词的实际命中
+                  </summary>
+                  <div style={{ paddingTop: 'var(--sp-2)', display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-2)' }}>
+                    {stats.map((s) => (
+                      <span
+                        key={s.word}
+                        className="chip"
+                        style={s.hits === 0 ? { opacity: 0.45 } : undefined}
+                        title={s.hits > 0 && s.lastAt ? `最近一次命中：${fmtLocal(s.lastAt)}` : '近 30 天没有命中任何条目——词表里可能已经不需要它（点击上方词表可移除）'}
+                      >
+                        {s.word} · {s.hits} 条
+                      </span>
+                    ))}
+                  </div>
+                  {prof?.at && (
+                    <div style={{ paddingTop: 'var(--sp-2)', fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
+                      上次归纳：{fmtLocal(prof.at)} · 据 {prof.wants} 条「多推」投票
+                    </div>
+                  )}
+                </details>
+              </div>
+            )
+          })()}
           </div>
           <div className="help-cell" id="sec-collect-cloud">
             <p className="help-cell-title">云端与转接</p>

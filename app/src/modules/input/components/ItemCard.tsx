@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { Item } from '../../../types/models'
+import type { Item, Note } from '../../../types/models'
 import { fmtLocal, fmtCompact } from '../../../engine/datetime'
 import { formatAudioDuration } from '../engine/rss'
 import { TIER_LABEL } from '../engine/itemTier'
+import { relatedNotes } from '../engine/related'
 import { Icon } from '../../../components/shell/icons'
 import { useNotes } from '../../../store/notes'
 import { useCollect } from '../../../store/collect'
@@ -43,7 +44,15 @@ export function ItemCard({ item, expanded, onToggle, onVote, onNotes, onKeep, on
   const ot = item.otFlag ? OT_LABEL[item.otFlag] : null
   const navigate = useNavigate()
   const createNote = useNotes((s) => s.create)
+  const notes = useNotes((s) => s.notes)
   const reloadItem = useCollect((s) => s.reloadItem)
+  // 相关旧内容（第 12 批 backlog 33 的关联半边）：展开详情时用条目标题+摘要当查询，
+  // 词法关联引擎找最相关的旧速记（至少 2 词命中防假关联，5 万条内毫秒级）
+  const related = useMemo(() => {
+    if (!expanded) return []
+    const pseudo = { id: item.id, title: item.title, body: item.summary ?? item.aiSummary ?? '' } as Note
+    return relatedNotes(pseudo, notes, 2)
+  }, [expanded, item.id, item.title, item.summary, item.aiSummary, notes])
   // 视频源（ytdlp）的条目是平台投稿链接，没有文章正文可读——不提供阅读入口
   const srcKind = useCollect((s) => s.sources.find((src) => src.id === item.sourceId)?.kind)
   const hasContent = Boolean(item.content)
@@ -88,6 +97,14 @@ export function ItemCard({ item, expanded, onToggle, onVote, onNotes, onKeep, on
         ) : (
           item.summary && <div className="d-summary">{item.summary}</div>
         )}
+        {/* 为什么推给你（第 12 批 backlog 33）：必看条目默认亮出评分理由（规则链可解释是既有设计定位），
+            可看/可略保持在下方「详情」区，避免列表信息过载 */}
+        {tier === 'must' && (
+          <div className="d-why" title="当天前两名的评分依据（信源分级 · 新鲜度 · 兴趣词命中 · 工具词命中）">
+            <span className="d-why-tag">✦ 为什么推给你</span>
+            {item.scoreReason || '—'}
+          </div>
+        )}
         <div className="d-meta">
           <span>{item.sourceName}</span>
           <span className="tnum" title={`入库：${fmtLocal(item.fetchedAt)}`}>入库 {fmtCompact(item.fetchedAt)}</span>
@@ -125,6 +142,11 @@ export function ItemCard({ item, expanded, onToggle, onVote, onNotes, onKeep, on
         {expanded && (
           <div className="item-expand">
             <div className="why">筛选理由：{item.scoreReason || '—'}（依据信源分级、新鲜度、兴趣词命中）</div>
+            {related.length > 0 && (
+              <div className="why" title="词法关联找到的旧速记（至少两个词命中才算相关）">
+                与你的旧速记相关：{related.map((r) => `「${r.note.title.slice(0, 18)}」`).join('、')}
+              </div>
+            )}
             <div className="kv">
               {fmtLocal(item.fetchedAt)} 抓取{item.publishedAt ? ` · 发布 ${fmtLocal(item.publishedAt)}` : ''}
             </div>
