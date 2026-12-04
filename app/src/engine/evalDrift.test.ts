@@ -58,7 +58,11 @@ const describeWithBaseline = existsSync(BASELINE) ? describe : describe.skip
 const itWithGolden = existsSync(GOLDEN) ? it : it.skip
 
 describeWithBaseline('日报分层漂移评估（基线存在时生效）', () => {
-  const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')) as { exportedAt: string; items: BaselineItem[] }
+  // describe.skip 只跳过 it 注册，回调体本身仍会执行——基线读取必须自守卫，
+  // 否则 CI（checkout 无 gitignored 的 local/eval/baseline.json）在收集阶段 ENOENT 整套挂掉
+  const baseline = existsSync(BASELINE)
+    ? (JSON.parse(readFileSync(BASELINE, 'utf8')) as { exportedAt: string; items: BaselineItem[] })
+    : { exportedAt: '', items: [] as BaselineItem[] }
   const dist = distOf(baseline.items)
 
   it('基线条目全部得到分层', () => {
