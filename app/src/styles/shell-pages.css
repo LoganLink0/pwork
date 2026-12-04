@@ -546,7 +546,25 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
   gap: var(--sp-3);
-  align-items: start;
+  /* 同行等高（stretch 默认）：矮卡被拉到与同行高卡齐平，卡框闭合无参差错位
+     （2026-12-04 用户反馈对齐问题，验收工具 stagger 断言 ≤24px） */
+  align-items: stretch;
+}
+/* 单卡网格（AI 规则模式等）：轨道并为一列全宽、卡限宽 720 居中——
+   消除 auto-fill 半宽轨道留下的右侧大空白（2026-12-04 用户反馈空白问题） */
+.help-grid:has(> .help-cell:only-child) {
+  grid-template-columns: 1fr;
+}
+.help-grid > .help-cell:only-child {
+  max-width: 720px;
+  margin-inline: auto;
+}
+/* 通栏卡（危险区等）保持卡框通栏显眼，内部表单行与反馈横幅限宽到可读阈并居中——
+   行宽 976→720（2026-12-04 用户反馈行宽问题） */
+.help-span-full .set-row,
+.help-span-full .run-banner {
+  max-width: 720px;
+  margin-inline: auto;
 }
 .help-cell {
   background: var(--surface);
