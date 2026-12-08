@@ -11,7 +11,7 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use serde_json::{json, Value};
@@ -509,7 +509,8 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 handle_request(req, state2, &usage2, &rate2, app2);
             });
         }
-        shared
+    });
+    shared
     }
 
     /// 处理单个网关请求（自原主循环体原样提取；并发化后每请求一线程执行）。
@@ -554,11 +555,11 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
             };
             if !host_allowed(&host, cfg.port) {
                 forbidden(req);
-                continue;
+                return;
             }
             if !origin.is_empty() && !origin_allowed(&origin) {
                 forbidden(req);
-                continue;
+                return;
             }
 
             // CORS 预检
@@ -568,7 +569,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                     r.add_header(h);
                 }
                 let _ = req.respond(r);
-                continue;
+                return;
             }
 
             let mut resp_headers = cors_headers(&origin);
@@ -588,7 +589,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                         .with_status_code(413)
                         .with_header(ct.clone()),
                 );
-                continue;
+                return;
             }
             let body: Result<String, String> = if reads_body {
                 let mut b = String::new();
@@ -736,7 +737,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                             Ok(v) => v,
                             Err(_) => {
                                 let _ = req.respond(Response::from_string("{\"ok\":false,\"error\":\"请求体不是 JSON\"}").with_status_code(400));
-                                continue;
+                                return;
                             }
                         };
                         let query = req_v.get("query").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -843,7 +844,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                             Ok(v) => v,
                             Err(_) => {
                                 let _ = req.respond(Response::from_string("{\"ok\":false,\"error\":\"请求体不是 JSON\"}").with_status_code(400));
-                                continue;
+                                return;
                             }
                         };
                         let account = req_v.get("accountId").and_then(|v| v.as_str()).unwrap_or("");
@@ -954,7 +955,6 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
             }
             let _ = req.respond(r);
     }
-}
 
 #[cfg(test)]
 mod library_tests {
