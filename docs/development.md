@@ -31,6 +31,19 @@ worker/ 目录：`npx vitest run`（19 绿）· 部署与 D1 配置见 worker/RE
 - oxlint：**0 错 / 9 警告**（警告勿新增；IsleWindow×3、导入器×2、设置面板等既有件）
 - 设计系统 `npm run validate:design`：**6 项全过**（令牌漂移 / 对比度 25 对 / 色值基线 / 契约九节 / 零个人信息）
 
+### 性能基线（性能批批次 0 建立，2026-12-08；工具与证据在 local/ 不入库）
+
+> 灌库形态对齐真实库（payload 中位 3.2KB 含正文全文、fetchedAt 分布近 60 天）；SQL 层基准=Python 直连 SQLite（`python -I local/perf-sql-baseline.py`，库 local/perf-baseline.db 5 万条 495MB 含正文）；前端冷启动=serve+Chromium 秒表（`python -I local/cold-start-baseline.py`）。**进程级桌面冷启动基线待主实例关停时间窗补测**（单实例锁进程级互斥，12-06 实测隔离实例无法并存）。
+
+| 路径 | 现状模式（全表 payload 拉取+前端过滤） | 目标模式（拆列+索引下推） | 倍数 |
+|---|---|---|---|
+| digestDates 类（日期集合） | **4173ms** | **7ms** | ~600x |
+| 近 60 天全量回传 | 5535ms | 目标 <100ms（content 分离+分页） | 批次 2 |
+| 当日 Top10 | 134ms（payload 排序） | 891ms（优化器选错索引——批次 2 待修正细节：复合索引 (fetchedAt, scoreTotal) 或子查询收窄） | 批次 2 |
+
+- 真实库规模：items 2273 / notes 3 / sources 13（库 20MB，payload 合计 9.2MB）
+- 前端冷启动（serve+Chromium，导航→首页文本出现）：**327ms 中位**（3 次取样）
+
 ## 回归清单（每次收尾必过，按序）
 
 1. `npx vitest run` → 当前基线全绿（数字见「当前基线」节）
