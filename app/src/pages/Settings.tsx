@@ -565,7 +565,7 @@ export function Settings() {
           />
         </h2>
         <div className="desc">全量导出、导入、自动备份与备份位置——换机迁移也从这里走</div>
-        <div className="set-body help-grid">
+        <div className="set-body set-groups">
 
           {/* 危险操作区（恢复到导入前=清数据、删除副本）保持单列通栏+确认红键语义，不进双列网格（对照稿红线） */}
           <div className="help-cell help-span-full" id="sec-data-backup">
@@ -907,7 +907,7 @@ export function Settings() {
       <div className="set-card" data-tab="collect" style={{ display: tab === 'collect' ? undefined : 'none' }}>
         <h2>采集设置</h2>
         <div className="desc">写清你关注的领域——越相关越可能进日报；随使用随时调整</div>
-        <div className="set-body help-grid">
+        <div className="set-body set-groups">
           <div className="help-cell" id="sec-collect-interest">
             <p className="help-cell-title">兴趣与屏蔽</p>
           <div className="set-row">
@@ -1123,7 +1123,7 @@ export function Settings() {
           />
         </h2>
         <div className="desc">自带 Key，全工作台共用一把，复盘教练、写大纲、采集筛选都用到；不配或 AI 不可用时自动用内置规则，功能完整</div>
-        <div className="set-body help-grid">
+        <div className="set-body set-groups">
           <div className="help-cell" id="sec-ai-mode">
             <p className="help-cell-title">模式与厂商</p>
           <div className="set-row">
@@ -1416,7 +1416,7 @@ export function Settings() {
       <div className="set-card" data-tab="notify" style={{ display: tab === 'notify' ? undefined : 'none' }}>
         <h2>通知设置</h2>
         <div className="desc">应用不在眼前时，把要紧事送到系统通知。每类每天最多提醒一次，不会变成噪音。</div>
-        <div className="set-body help-grid">
+        <div className="set-body set-groups">
           <div className="help-cell" id="sec-notify-items">
             <p className="help-cell-title">提醒项</p>
           {([

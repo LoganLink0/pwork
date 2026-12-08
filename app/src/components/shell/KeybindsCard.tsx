@@ -49,7 +49,7 @@ export function KeybindsCard({ active }: { active: boolean }) {
     <div className="set-card" data-tab="wheel" style={{ display: active ? undefined : 'none' }}>
       <h2>键位设置</h2>
       <div className="desc">按自己的习惯改键位。命令面板的 / 永远可用；改键后帮助页的快捷键表同步更新。工具轮盘的格位编辑在旁边「工具轮盘」分类。</div>
-      <div className="set-body help-grid">
+      <div className="set-body set-groups">
         {/* 全局键=其他应用在前台也生效（与 commit 的 isGlobalKey 同一口径）；其余为应用内键位 */}
         <div className="help-cell" id="sec-keys-global">
           <p className="help-cell-title">全局键位</p>

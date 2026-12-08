@@ -104,7 +104,7 @@ export function Help() {
 
       <div className="set-card" data-tab="shortcuts" style={{ display: tab === 'shortcuts' ? undefined : 'none' }}>
         <h2>快捷键</h2>
-        <div className="set-body help-grid">
+        <div className="set-body help-grid help-grid-kbd">
           {SHORTCUTS.map((s) => {
             // 键位中心（0.4-3）：可自定义条目按用户当前配置显示；命令面板额外固定显示别名 /
             const kb = loadKeybinds()

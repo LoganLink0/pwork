@@ -75,7 +75,7 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
         <br />
         自定义方式：<b style={{ color: 'var(--accent-text)' }}>把右边的动作卡片拖进左边轮盘的格子里</b>——拖到已有格子上是替换，拖到环的空白处是新增；格子右上角 × 删除。
       </div>
-      <div className="set-body help-grid">
+      <div className="set-body set-groups">
         {!isDesktopApp() && (
           <div className="help-cell help-span-full">
             <div className="notice">

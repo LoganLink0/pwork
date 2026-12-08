@@ -590,6 +590,28 @@
 .help-span-full {
   grid-column: 1 / -1;
 }
+/* 设置页分组卡单列纵排（2026-12-08 用户拍板修正）：表单行（标签+控件+说明三元横排）
+   在双列半宽卡里说明列被挤成窄条瀑布换行、且双列必然产生卡间参差/卡内空白——
+   分组语义保留，容器放弃双列：分组卡限宽 720 居中单列堆叠，行宽回到可读阈。
+   帮助页（内容型文字卡）保持 help-grid 双列不动 */
+.set-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.set-groups .help-cell {
+  max-width: 720px;
+  margin-inline: auto;
+  width: 100%;
+}
+/* 帮助页快捷键：一行文字卡与两行文字卡跨行统一高度（2026-12-08 用户强调的格子统一共识，
+   此前反馈未入档属漏账已补录交接文档）——卡内内容垂直居中 */
+.help-grid-kbd .help-cell {
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 /* 偏好中心/数据/帮助共用本布局：标题下间距统一由 gap 提供，页头自带 margin 会造成两页不一致 */
 .settings-page .page-head {
   margin-bottom: 0;

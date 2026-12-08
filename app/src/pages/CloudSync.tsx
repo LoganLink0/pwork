@@ -222,7 +222,7 @@ export function CloudSyncCards({ active }: { active: boolean }) {
           不确定自己需不需要云端？<Link to="/help">看帮助 → 配置指南</Link>——不配云端，一切功能照常。
           <b>大陆网络建议用 D1 直连</b>（workers.dev 域名常被阻断）。
         </div>
-        <div className="set-body help-grid">
+        <div className="set-body set-groups">
           {/* 连接卡按表单语义切三格（第 7 批）：连接配置 / 配对到手机（仅 D1 模式）/ 同步与连通 */}
           <div className="help-cell" id="sec-cloud-conn">
             <p className="help-cell-title">连接配置</p>
