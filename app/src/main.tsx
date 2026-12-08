@@ -28,11 +28,19 @@ installErrorCapture()
 // 主题偏好在任何渲染前应用，避免闪屏
 applyTheme(loadTheme())
 
+// 伴生窗判定前置（性能批 P1）：轮盘/锚点/岛本体/问小 P 四个独立窗此前也会完整执行
+// main.tsx 顶层——28 个页面 chunk 三波预载×5 窗、配置迁移链×5、initStorage 双跑×5，
+// 冷启动工作 5 倍放大。伴生窗只做：主题、prefs 缓存预热（读配置依赖）、窗体渲染。
+const COMPANION_HASHES = ['#/wheel', '#/anchor', '#/isle', '#/palette']
+const isCompanionWindow = isDesktopApp() && COMPANION_HASHES.some((h) => window.location.hash.startsWith(h))
+
 // 配置文件化迁移（2026-11-16，桌面版）：预热 prefs.json 缓存后把 localStorage 旧键一次性
 // 平移进文件（文件已有键跳过不覆盖——升级时文件里的值比旧键新）。治 origin 隔离与强杀丢配置：
 // dev 壳与桌面版自此读同一数据目录文件。平移后各消费方读 prefs 命中、localStorage 只作回落。
-// 浏览器版不迁（无数据目录，继续走 localStorage）。
-if (isDesktopApp()) {
+// 浏览器版不迁（无数据目录，继续走 localStorage）。伴生窗只预热缓存不迁移（主窗必跑迁移）。
+if (isCompanionWindow) {
+  void readPrefsFile()
+} else if (isDesktopApp()) {
   void readPrefsFile()
     .then(() =>
       migrateLocalPrefs([
@@ -66,7 +74,8 @@ initPrefs()
 // 瞬间并发抢资源）。两波都不 await——预载失败静默（点击时 loader 自然重试）
 const IDLE = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
 const preloadIdle = (cb: () => void) => (IDLE ? IDLE(cb) : setTimeout(cb, 1200))
-preloadIdle(() => {
+// 预载仅主窗（伴生窗不需要任何页面 chunk——性能批 P1 伴生窗精简）
+if (!isCompanionWindow) preloadIdle(() => {
   void import('./pages/Settings')
   void import('./pages/Help')
   void import('./pages/Tasks')
@@ -79,7 +88,7 @@ preloadIdle(() => {
   void import('./modules/output/pages/Output')
   void import('./modules/review/pages/Dashboard')
 })
-preloadIdle(() => {
+if (!isCompanionWindow) preloadIdle(() => {
   void import('./modules/output/pages/ProducePage')
   void import('./modules/output/pages/ReportGenerator')
   void import('./modules/output/pages/ReadOutLoud')
@@ -90,7 +99,7 @@ preloadIdle(() => {
 })
 // 第三波（0.1.25「模块页加载缓慢」续批）：review 模块其余七页与 process 工具页、
 // 云同步/案例页——此前首次点击现拉 chunk
-preloadIdle(() => {
+if (!isCompanionWindow) preloadIdle(() => {
   void import('./modules/review/pages/NewReview')
   void import('./modules/review/pages/Library')
   void import('./modules/review/pages/MeetingRoom')
@@ -133,8 +142,10 @@ if (isDesktopApp()) {
   }
 }
 
-// IndexedDB 探针：不可用则降级内存模式，并挂横幅；失败入错误日志
-track(
+// IndexedDB 探针：不可用则降级内存模式，并挂横幅；失败入错误日志。
+// 仅主窗（性能批 P1）：storageReady（schema.ts 模块级）已覆盖伴生窗的存储打开，
+// 这里的二次 initStorage 是主窗的降级横幅探针——伴生窗无横幅 UI，跳过
+if (!isCompanionWindow) track(
   initStorage().then(() => {
     if (usingMemoryFallback) {
       const banner = document.createElement('div')

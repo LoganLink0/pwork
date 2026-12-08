@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import {
   createNote,
-  listActiveNotes,
-  listDeletedNotes,
+  listNotesSplit,
   purgeNote,
   purgeOldDeletedNotes,
   restoreNote,
@@ -37,7 +36,8 @@ interface NotesState {
 }
 
 async function reload(): Promise<Pick<NotesState, 'notes' | 'trash'>> {
-  const [notes, trash] = await Promise.all([listActiveNotes(), listDeletedNotes()])
+  // 单次全表分派（性能批 P1）：此前 listActiveNotes 与 listDeletedNotes 各跑一遍全表 toArray
+  const { active: notes, deleted: trash } = await listNotesSplit()
   return { notes, trash }
 }
 

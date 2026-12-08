@@ -151,6 +151,19 @@ export async function listDeletedNotes(): Promise<Note[]> {
     .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
 }
 
+/** 单次全表取活动+回收站（性能批 P1）：启动 reload 此前各跑一遍全表 toArray
+ *  （notes 双全表），合成一次载入后内存分派——排序语义与两个列表函数各自一致 */
+export async function listNotesSplit(): Promise<{ active: Note[]; deleted: Note[] }> {
+  const all = (await db.notes.toArray()).map(normalizeNote)
+  const active = all
+    .filter((n) => n.deletedAt === null)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const deleted = all
+    .filter((n) => n.deletedAt !== null)
+    .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
+  return { active, deleted }
+}
+
 /** 软删除（铁律 3：不做物理删除） */
 export async function softDeleteNote(id: string): Promise<void> {
   const note = await db.notes.get(id)

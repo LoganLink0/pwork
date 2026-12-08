@@ -61,7 +61,10 @@ describe('LWW 合并性质（merge）', () => {
           const table = memTable(rows)
           const r = await merge(table, incoming)
           expect(r.added + r.updated + r.skipped).toBe(incoming.length)
-          expect(rows.size).toBe(r.added + r.updated)
+          // 表行数 = 有 id 的输入中去重后的 id 数（同 id 多条 incoming 是覆盖写入，
+          // 行数不随写入次数增长——原断言 rows.size === added+updated 对该场景不成立）
+          const distinctIds = new Set(incoming.filter((x) => x.id).map((x) => x.id))
+          expect(rows.size).toBe(distinctIds.size)
         },
       ),
       { numRuns: 200 },
