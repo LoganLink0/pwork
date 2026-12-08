@@ -494,10 +494,34 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 if cfg.chat_key.is_empty() { "未配置（/health 可用，对话返回 503）" } else { "已配置" }
             );
         }
-        let usage_lock = Mutex::new(());
-        // 外部库写入限速状态（每分钟窗口，全 /api/v1/library 端点合计）
-        let mut library_rate = (0u64, 0u32);
-        for mut req in server.incoming_requests() {
+        let usage_lock = Arc::new(Mutex::new(()));
+        // 外部库写入限速状态（每分钟窗口，全 /api/v1/library 端点合计）——并发化后跨线程共享
+        let library_rate = Arc::new(Mutex::new((0u64, 0u32)));
+        // 每请求一线程（性能批 P0-3）：此前单线程顺序处理，注释自认「阻塞同线程的
+        // /health /rss /search 全部端点」——前端抓取的并发 5 在第一通路就被串行化抵消。
+        // tiny_http Request 为 Send，per-request spawn 是其标准用法
+        for req in server.incoming_requests() {
+            let state2 = state.clone();
+            let usage2 = usage_lock.clone();
+            let rate2 = library_rate.clone();
+            let app2 = app.clone();
+            thread::spawn(move || {
+                handle_request(req, state2, &usage2, &rate2, app2);
+            });
+        }
+        shared
+    }
+
+    /// 处理单个网关请求（自原主循环体原样提取；并发化后每请求一线程执行）。
+    /// 语义保持：准入三道闸 → 路由 → 端点处理；usage_lock/library_rate 经 Arc 跨线程共享，
+    /// 限速窗口语义不变（30 次/分钟全局合计）。
+    fn handle_request(
+        mut req: tiny_http::Request,
+        state: SharedConfig,
+        usage_lock: &Mutex<()>,
+        library_rate: &Mutex<(u64, u32)>,
+        app: tauri::AppHandle,
+    ) {
             // 每个请求取配置快照：save_gateway_key 的热更新立即对后续请求生效
             let cfg = state.lock().unwrap().clone();
             let method = req.method().clone();
@@ -638,7 +662,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                     (503, json!({ "ok": false, "error": "外部接入未就绪（令牌生成失败）——重启应用" }))
                 } else if token != cfg.library_token {
                     (401, json!({ "ok": false, "error": "令牌缺失或不匹配——外部写入需要 Bearer Token（PWORK 设置 → 外部接入 可复制）" }))
-                } else if !rate_ok(&mut library_rate, now_minute, 30) {
+                } else if !rate_ok(&mut library_rate.lock().unwrap(), now_minute, 30) {
                     (429, json!({ "ok": false, "error": "写入太频繁（每分钟上限 30 次），稍后再试" }))
                 } else {
                     match body.as_deref() {
@@ -929,9 +953,7 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 r.add_header(h);
             }
             let _ = req.respond(r);
-        }
-    });
-    shared
+    }
 }
 
 #[cfg(test)]
