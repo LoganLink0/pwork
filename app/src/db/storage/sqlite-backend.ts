@@ -124,12 +124,18 @@ class SqliteTable<T> implements TableStore<T> {
   }
 
   where(field: string): WhereClause<T> {
-    type Cmp = 'equals' | 'above' | 'below' | 'between'
+    type Cmp = 'equals' | 'above' | 'below' | 'between' | 'anyOfAny'
     let cmp: Cmp = 'equals'
     let value: string | number = ''
     let lo: string | number = ''
     let hi: string | number = ''
+    let anyValues: (string | number)[] = []
     const sqlOf = (tail: string) => {
+      if (cmp === 'anyOfAny') {
+        // IN 参数化（性能批 P0-1）：值列表全走绑定参数，无拼接
+        const ph = anyValues.map(() => '?').join(', ')
+        return `SELECT payload FROM "${this.name}" WHERE "${field}" IN (${ph})${tail}`
+      }
       const op =
         cmp === 'equals'
           ? '= ?1'
@@ -141,7 +147,7 @@ class SqliteTable<T> implements TableStore<T> {
       return `SELECT payload FROM "${this.name}" WHERE "${field}" ${op}${tail}`
     }
     const params = () =>
-      cmp === 'between' ? [toSqlValue(lo), toSqlValue(hi)] : [toSqlValue(value)]
+      cmp === 'between' ? [toSqlValue(lo), toSqlValue(hi)] : cmp === 'anyOfAny' ? anyValues.map(toSqlValue) : [toSqlValue(value)]
     const self: WhereClause<T> = {
       equals: (v) => {
         cmp = 'equals'
@@ -162,6 +168,11 @@ class SqliteTable<T> implements TableStore<T> {
         cmp = 'between'
         lo = vLo
         hi = vHi
+        return self
+      },
+      anyOf: (values) => {
+        cmp = 'anyOfAny'
+        anyValues = values
         return self
       },
       toArray: async () => {
@@ -240,6 +251,17 @@ export async function createSqliteBackend(): Promise<StorageBackend> {
   return {
     table<T>(name: string): TableStore<T> {
       return new SqliteTable<T>(name)
+    },
+    // 聚合/投影下推（性能批 P0-1）：db_select 通道本来就支持任意参数化 SQL——
+    // DISTINCT/COUNT/GROUP BY 在引擎内完成，只回传结果行（600x 基线见 development.md 性能基线段）
+    async aggregate(table: string, sql: string, params: unknown[]) {
+      void table // sql 由调用方按白名单表名构造，此处不再校验（与 table() 一致的信任边界）
+      try {
+        const rows = await invoke<Array<Record<string, unknown>>>('db_select', { sql, params })
+        return rows
+      } catch {
+        return null
+      }
     },
     async transaction(mode: 'rw' | 'r', tables: string[], fn: () => Promise<void> | void): Promise<void> {
       void mode

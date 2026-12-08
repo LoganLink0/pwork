@@ -147,7 +147,7 @@ fn upsert_env_file(path: &PathBuf, key: &str, value: &str) {
 fn purpose_group(purpose: &str) -> Option<&'static str> {
     match purpose {
         "review-coach" | "research-ask" | "research-framework" | "article-analysis" | "ppt-outline" | "article-draft" | "library-ask" => Some("heavy"),
-        "interest-profile" | "report-summary" | "review-reframe" | "research-web" => Some("light"),
+        "interest-profile" | "report-summary" | "review-reframe" | "research-web" | "item-aisummary" => Some("light"),
         _ => None,
     }
 }

@@ -10,13 +10,14 @@ function clone<T>(v: T): T {
   return structuredClone(v)
 }
 
-type Cmp = 'equals' | 'above' | 'below' | 'between'
+type Cmp = 'equals' | 'above' | 'below' | 'between' | 'anyOfAny'
 
-function cellMatch(cell: unknown, op: Cmp, v: string | number, hi?: string | number): boolean {
+function cellMatch(cell: unknown, op: Cmp, v: string | number, hi?: string | number, anyOf?: (string | number)[]): boolean {
   if (cell == null) return false
   if (op === 'equals') return cell === v
   if (op === 'above') return cell > v
   if (op === 'between') return cell >= v && (hi === undefined || cell < hi)
+  if (op === 'anyOfAny') return (anyOf ?? []).includes(cell as string | number)
   return cell < v
 }
 
@@ -72,12 +73,13 @@ class MemoryTable<T extends Record<string, unknown>> implements TableStore<T> {
   }
 
   where(field: keyof T & string): WhereClause<T> {
-    // 链式状态：equals/above/below/between 设定条件（可链改），first/count/delete/toArray 作为终结方法作用于当前条件
+    // 链式状态：各条件设定（可链改），first/count/delete/toArray 作为终结方法作用于当前条件
     let op: Cmp = 'equals'
     let value: string | number = ''
     let hi: string | number | undefined = undefined
+    let anyValues: (string | number)[] = []
     const matched = (): T[] =>
-      [...this.rows.values()].filter((row) => cellMatch(row[field], op, value, hi)).map(clone)
+      [...this.rows.values()].filter((row) => cellMatch(row[field], op, value, hi, anyValues)).map(clone)
 
     const clause: WhereClause<T> = {
       equals: (v) => {
@@ -99,6 +101,11 @@ class MemoryTable<T extends Record<string, unknown>> implements TableStore<T> {
         op = 'between'
         value = vLo
         hi = vHi
+        return clause
+      },
+      anyOf: (values) => {
+        op = 'anyOfAny'
+        anyValues = values
         return clause
       },
       toArray: async () => matched(),

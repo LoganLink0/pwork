@@ -4,6 +4,7 @@
  * 标注（annotation 非空 / keepForever）永久保留。
  */
 import { db } from './schema'
+import { getBackend } from './delegate'
 import { newId } from './repo'
 import { registerTombstones } from './tombstones'
 import type { Item, Source } from '../types/models'
@@ -276,10 +277,20 @@ export async function itemsOfLocalDay(dateLocal: string): Promise<Item[]> {
 
 /** 有条目的日期列表（倒序，历史 Digest 切换用） */
 export async function digestDates(): Promise<string[]> {
-  const all = await db.items.toArray()
-  const dates = new Set(
-    all.filter((i) => !i.deletedAt && (i.stage === 'scored' || i.stage === 'kept')).map((i) => localDateOf(i.fetchedAt)),
-  )
+  // 桌面版：DISTINCT 聚合下推（性能批 P0-1，基线 4173ms→7ms≈600x）；浏览器版回落 anyOf 预筛。
+  // 此前全表 toArray 是热路径残留——每次投票/标注后的 reloadDigest 都会跑到（2026-11-23 实测 1s 的根因族）。
+  try {
+    const rows = await getBackend().aggregate?.(
+      'items',
+      "SELECT DISTINCT substr(fetchedAt, 1, 10) AS day FROM items WHERE stage IN ('scored','kept')",
+      [],
+    )
+    if (rows) return rows.map((r) => String(r.day)).filter(Boolean).sort().reverse()
+  } catch {
+    // 下推失败（低版本库等）回落通用路径
+  }
+  const candidates = await db.items.where('stage').anyOf(['scored', 'kept']).toArray()
+  const dates = new Set(candidates.filter((i) => !i.deletedAt).map((i) => localDateOf(i.fetchedAt)))
   return [...dates].sort().reverse()
 }
 

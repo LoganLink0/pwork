@@ -31,6 +31,8 @@ export interface WhereClause<T> {
   below(value: string | number): WhereClause<T>
   /** 区间 [lo, hi)（含头不含尾）：日期范围类查询下推给后端，避免全表载入 */
   between(lo: string | number, hi: string | number): WhereClause<T>
+  /** 多值命中（IN 语义，性能批 P0-1）：stage anyOf(['scored','kept']) 类查询下推给后端 */
+  anyOf(values: (string | number)[]): WhereClause<T>
   toArray(): Promise<T[]>
   first(): Promise<T | undefined>
   last(): Promise<T | undefined>
@@ -56,4 +58,12 @@ export interface StorageBackend {
   transaction(mode: 'rw' | 'r', tables: string[], fn: TransactionFn): Promise<void>
   /** Dexie 后端：打开底层连接（内存后端为空操作） */
   open?(): Promise<void>
+  /**
+   * 聚合/投影查询下推（性能批 P0-1 可选能力，仅 SQLite 后端支持）：
+   * DISTINCT/COUNT/GROUP BY 类聚合在引擎内完成，只回传结果行——
+   * 基线实证 digestDates 类查询 4173ms→7ms（local/perf-sql-baseline.json）。
+   * sql 由调用方代码构造（表名/列名白名单+参数绑定，无用户输入拼接）；
+   * 后端不支持时返回 null，调用方回落 anyOf/toArray 路径（浏览器版语义）。
+   */
+  aggregate?(table: string, sql: string, params: unknown[]): Promise<Record<string, unknown>[] | null>
 }

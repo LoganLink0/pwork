@@ -21,7 +21,8 @@ import { todayLocal } from '../../../engine/datetime'
 import { waitForGuardSettled } from '../../../engine/dbGuard'
 import type { CollectConfig, Item, Source } from '../../../types/models'
 
-const CONCURRENCY = 5
+// 并发 15（性能批 P0-3，此前 5——网关单线程串行化修复后前端并发真实生效，一轮抓取吞吐提升）
+const CONCURRENCY = 15
 const ITEM_TTL_MS = 14 * 86_400_000
 
 export interface SourceRunResult {
