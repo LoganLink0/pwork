@@ -356,14 +356,20 @@ export async function cleanupExpired(now = new Date()): Promise<number> {
 
 /** 备份导出用：Curated 条目 + 带标注（投票/批注/保留）的其他条目——有标注即豁免 TTL 清理，必须随全量备份走（铁律 3） */
 export async function curatedItems(): Promise<Item[]> {
-  const all = await db.items.toArray()
-  const kept = all.filter((i) => {
-    if (i.deletedAt) return false
-    if (i.stage === 'scored' || i.stage === 'kept') return true
-    const a = i.annotation
-    return !!(a && (a.keepForever || a.vote !== null || a.notes))
-  })
-  return kept.map(normalizeItem)
+  // stage 预筛下推（性能批 P0-1）：scored/kept 直接入选；discarded/raw 里再捞「有标注豁免」的少数——
+  // 全表 toArray 惯性消除（stage 有索引，备份前全量扫描成本从 O(全库) 降到 O(入选+标注豁免)）
+  const main = await db.items.where('stage').anyOf(['scored', 'kept']).toArray()
+  const kept = main.filter((i) => !i.deletedAt)
+  const annotated: Item[] = []
+  for (const stage of ['discarded', 'raw']) {
+    const pool = await db.items.where('stage').anyOf([stage]).toArray()
+    for (const i of pool) {
+      if (i.deletedAt) continue
+      const a = i.annotation
+      if (a && (a.keepForever || a.vote !== null || a.notes)) annotated.push(i)
+    }
+  }
+  return [...kept, ...annotated].map(normalizeItem)
 }
 
 /** 统计：各源近 7 天产出（信源管理页"日均"列） */

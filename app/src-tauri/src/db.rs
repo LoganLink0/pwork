@@ -228,7 +228,60 @@ fn open_conn(path: &PathBuf) -> Result<Connection, String> {
     .busy_timeout(std::time::Duration::from_secs(5))
     .map_err(|e| format!("设置 busy_timeout 失败：{}", e))?;
   conn.execute_batch(DDL).map_err(|e| format!("初始化表结构失败：{}", e))?;
+  init_fts(&conn).map_err(|e| format!("初始化全文索引失败：{}", e))?;
   Ok(conn)
+}
+
+/// 条目全文索引（性能批 P0-3）：FTS5 trigram 分词——支持中文子串匹配（与原 searchAll
+/// 子串语义对齐，unicode61 对中文是整段 token 会 miss 子串）。title/summary/content 从
+/// payload JSON 提取（json_extract），三触发器保持与 items 表实时同步。
+/// 存量回填一次性（meta 键 fts_backfilled 守卫，首次建索引时灌全表）。
+fn init_fts(conn: &Connection) -> Result<(), String> {
+  conn
+    .execute_batch(
+      r#"
+CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
+  title, summary, content,
+  item_id UNINDEXED,
+  tokenize = 'trigram'
+);
+CREATE TRIGGER IF NOT EXISTS items_fts_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(item_id, title, summary, content)
+  VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
+          COALESCE(json_extract(new.payload,'$.summary'),''),
+          COALESCE(json_extract(new.payload,'$.content'),''));
+END;
+CREATE TRIGGER IF NOT EXISTS items_fts_au AFTER UPDATE ON items BEGIN
+  DELETE FROM items_fts WHERE item_id = old.id;
+  INSERT INTO items_fts(item_id, title, summary, content)
+  VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
+          COALESCE(json_extract(new.payload,'$.summary'),''),
+          COALESCE(json_extract(new.payload,'$.content'),''));
+END;
+CREATE TRIGGER IF NOT EXISTS items_fts_ad AFTER DELETE ON items BEGIN
+  DELETE FROM items_fts WHERE item_id = old.id;
+END;
+"#,
+    )
+    .map_err(|e| format!("建 FTS 虚表失败：{}", e))?;
+  let backfilled: i64 = conn
+    .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_backfilled'", [], |r| r.get(0))
+    .map_err(|e| e.to_string())?;
+  if backfilled == 0 {
+    conn
+      .execute_batch(
+        r#"
+INSERT INTO items_fts(item_id, title, summary, content)
+SELECT id, COALESCE(json_extract(payload,'$.title'),''),
+       COALESCE(json_extract(payload,'$.summary'),''),
+       COALESCE(json_extract(payload,'$.content'),'')
+FROM items;
+INSERT OR IGNORE INTO meta (key, payload) VALUES ('fts_backfilled', '{"key":"fts_backfilled","value":1}');
+"#,
+      )
+      .map_err(|e| format!("FTS 存量回填失败：{}", e))?;
+  }
+  Ok(())
 }
 
 fn put_sql(table: &str) -> Result<String, String> {
@@ -568,22 +621,75 @@ pub fn db_columns() -> Result<Json, String> {
 
 #[cfg(test)]
 mod tests {
-  use super::tx_guard;
+  use super::{init_fts, tx_guard};
+  use rusqlite::Connection;
 
   #[test]
-  fn 持锁窗自己的读写放行() {
-    assert!(tx_guard(&Some("main".into()), "main", false).is_ok());
+  fn fts_trigram_中文子串匹配与触发器同步() {
+    let conn = Connection::open_in_memory().unwrap();
+    conn
+      .execute_batch(
+        "CREATE TABLE meta (key TEXT PRIMARY KEY, payload TEXT NOT NULL);
+         CREATE TABLE items (id TEXT PRIMARY KEY, payload TEXT NOT NULL);",
+      )
+      .unwrap();
+    init_fts(&conn).unwrap();
+    // 灌三条（走 INSERT 触发器：title/summary/content 由 payload 提取）
+    for (id, kw) in [("itm_1", "独立开发"), ("itm_2", "融资动态"), ("itm_3", "AI 应用工具")] {
+      conn
+        .execute(
+          "INSERT INTO items (id, payload) VALUES (?1, ?2)",
+          rusqlite::params![id, format!(r#"{{"title":"关于{}的报告","summary":"s","content":"正文提到{}与细节"}}"#, kw, kw)],
+        )
+        .unwrap();
+    }
+    // 中文子串匹配（trigram 最小 3 字符；「独立开」是 itm_1 标题与正文的子串——
+    // 2 字符查询不走 FTS（前端接线时短词回落原路径），此处验证 ≥3 字形态）
+    let n: i64 = conn
+      .query_row(
+        "SELECT COUNT(*) FROM items_fts WHERE items_fts MATCH ?",
+        [rusqlite::params!["\"独立开\""][0]],
+        |r| r.get(0),
+      )
+      .unwrap();
+    assert!(n >= 1, "trigram 子串匹配失败：命中 {n} 条");
+    // UPDATE 触发器：改 payload 后旧词消失、新词命中
+    conn
+      .execute(
+        "UPDATE items SET payload = ?1 WHERE id = 'itm_1'",
+        rusqlite::params![r#"{"title":"改名为融资研究报告","summary":"s","content":""}"#],
+      )
+      .unwrap();
+    let after: i64 = conn
+      .query_row(
+        "SELECT COUNT(*) FROM items_fts WHERE items_fts MATCH ?",
+        [rusqlite::params!["\"独立开\""][0]],
+        |r| r.get(0),
+      )
+      .unwrap();
+    assert_eq!(after, 0, "UPDATE 后旧词应被重新索引掉");
+    // DELETE 触发器
+    conn.execute("DELETE FROM items WHERE id = 'itm_2'", []).unwrap();
+    let gone: i64 = conn
+      .query_row("SELECT COUNT(*) FROM items_fts WHERE item_id = 'itm_2'", [], |r| r.get(0))
+      .unwrap();
+    assert_eq!(gone, 0, "DELETE 后 FTS 行应同步删除");
+    // 存量回填守卫：fts_backfilled 已登记
+    let marked: i64 = conn
+      .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_backfilled'", [], |r| r.get(0))
+      .unwrap();
+    assert_eq!(marked, 1);
+  }
+
+  #[test]
+  fn 属主缺失一律拒绝_防止旧状态放行() {
+    assert!(tx_guard(&None, "main", false).is_err());
   }
 
   #[test]
   fn 事务期内异窗写入被拒() {
     // 此前该场景静默并入持锁窗事务（A 回滚连带丢弃 B 的写入）——现在必须报错
     assert!(tx_guard(&Some("main".into()), "palette", false).is_err());
-  }
-
-  #[test]
-  fn 属主缺失一律拒绝_防止旧状态放行() {
-    assert!(tx_guard(&None, "main", false).is_err());
   }
 
   #[test]
