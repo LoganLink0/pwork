@@ -123,30 +123,44 @@ describe('runSource（D1 mock）：入库/去重/失败计数', () => {
       ['src_t', { id: 'src_t', fail_streak: 0, active: 1 }],
     ])
     const stmt = (sql: string) => ({
-      bind: (...vals: unknown[]) => ({
-        first: async () => {
-          if (sql.includes('FROM items WHERE fingerprint')) return items.get(String(vals[0])) ?? null
-          if (sql.includes('FROM sources WHERE id')) return sources.get(String(vals[0])) ?? null
-          return null
-        },
-        run: async () => {
-          if (sql.startsWith('INSERT INTO items')) {
-            const fp = String(vals[6])
-            items.set(fp, { id: vals[0], fingerprint: fp })
-          }
-          if (sql.startsWith('UPDATE sources SET fail_streak')) {
-            const cur = sources.get(String(vals[3])) ?? {}
-            sources.set(String(vals[3]), { ...cur, fail_streak: vals[0], active: vals[1] })
-          }
-          if (sql.startsWith('UPDATE sources SET fail_streak = 0')) {
-            const cur = sources.get(String(vals[1])) ?? {}
-            sources.set(String(vals[1]), { ...cur, fail_streak: 0 })
-          }
-        },
-      }),
+      bind: (...vals: unknown[]) => {
+        const exec = {
+          first: async () => {
+            if (sql.includes('FROM items WHERE fingerprint')) return items.get(String(vals[0])) ?? null
+            if (sql.includes('FROM sources WHERE id')) return sources.get(String(vals[0])) ?? null
+            return null
+          },
+          all: async () => {
+            // 批量查重（性能批 P0-4）：IN 占位符逐个对照 items Map
+            if (sql.includes('WHERE fingerprint IN')) {
+              const results = (vals as string[]).filter((v) => items.has(String(v))).map((v) => ({ fingerprint: String(v) }))
+              return { results }
+            }
+            return { results: [] }
+          },
+          run: async () => {
+            if (sql.startsWith('INSERT INTO items')) {
+              const fp = String(vals[6])
+              items.set(fp, { id: vals[0], fingerprint: fp })
+            }
+            if (sql.startsWith('UPDATE sources SET fail_streak')) {
+              const cur = sources.get(String(vals[3])) ?? {}
+              sources.set(String(vals[3]), { ...cur, fail_streak: vals[0], active: vals[1] })
+            }
+            if (sql.startsWith('UPDATE sources SET fail_streak = 0')) {
+              const cur = sources.get(String(vals[1])) ?? {}
+              sources.set(String(vals[1]), { ...cur, fail_streak: 0 })
+            }
+          },
+        }
+        return exec
+      },
     })
     return {
       prepare: stmt,
+      batch: async (stmts: Array<{ run: () => Promise<void> }>) => {
+        for (const s of stmts) await s.run()
+      },
       _items: items,
       _sources: sources,
     } as unknown as import('../src/pipeline').Env['DB']

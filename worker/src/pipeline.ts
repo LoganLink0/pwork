@@ -4,7 +4,7 @@
  */
 
 import type { AiConfig } from './ai'
-import { aiPrefilter, aiScore } from './ai'
+import { aiBatchFilterScore } from './ai'
 import { fingerprintOf, prefilterByRules, scoreByRules, type WorkerSource } from './rules'
 import { parseFeed, parseRss2Json } from './rss'
 import { assertPublicHttpUrl, guardedFetch } from './urlGuard'
@@ -155,101 +155,120 @@ export async function runSource(env: Env, ai: AiConfig, source: WorkerSource, do
     .bind(new Date().toISOString(), source.id)
     .run()
 
-  for (const raw of feed.items) {
-    const fp = fingerprintOf(raw.url, raw.title)
-    const dup = await env.DB.prepare('SELECT 1 FROM items WHERE fingerprint = ?').bind(fp).first()
-    if (dup) {
+  // 批量查重（性能批 P0-4）：源内全部指纹一次 IN 查询替代逐条 SELECT（此前每条 1 次 D1 往返）
+  const fps = feed.items.map((raw) => fingerprintOf(raw.url, raw.title))
+  const dupSet = new Set<string>()
+  if (fps.length > 0) {
+    const placeholders = fps.map(() => '?').join(', ')
+    const rows = await env.DB
+      .prepare(`SELECT fingerprint FROM items WHERE fingerprint IN (${placeholders})`)
+      .bind(...fps)
+      .all<{ fingerprint: string }>()
+    for (const r of rows.results ?? []) dupSet.add(r.fingerprint)
+  }
+
+  // 收集未去重条目，批量 AI 预筛+评分（每源 1 次调用替代每条 2 次；子请求降 ~90%）
+  const fresh: { raw: (typeof feed.items)[number]; fp: string }[] = []
+  for (let i = 0; i < feed.items.length; i++) {
+    const raw = feed.items[i]!
+    if (dupSet.has(fps[i]!)) {
       base.duplicateCount++
       continue
     }
+    fresh.push({ raw, fp: fps[i]! })
+  }
+
+  const batchIn = fresh.map((f, idx) => ({ i: idx, title: f.raw.title, summary: f.raw.summary }))
+  const batchOut = await aiBatchFilterScore(ai, batchIn, (n) => spendTokens(env, n))
+
+  interface ScoredRow {
+    raw: (typeof feed.items)[number]
+    fp: string
+    now: string
+    expiresAt: string
+    pass: boolean
+    discardReason: string
+    total: number
+    novelty: number
+    relevance: number
+    utility: number
+    reason: string
+    tags: string[]
+    otFlag: string | null
+    aiBy: string
+  }
+  const scoredRows: ScoredRow[] = []
+  for (let idx = 0; idx < fresh.length; idx++) {
+    const f = fresh[idx]!
     const now = new Date().toISOString()
     const expiresAt = new Date(Date.now() + TTL_DAYS * 86_400_000).toISOString()
     const domainSeen = domainCount.get(source.domain) ?? 0
-
-    // ③ 预筛：AI 4a → 规则
-    let pass = true
-    let discardReason = ''
-    const aiPre = await aiPrefilter(ai, raw.title, raw.summary, (n) => spendTokens(env, n))
-    if (aiPre) {
-      pass = aiPre.pass
-      discardReason = aiPre.reason
+    const b = batchOut?.[idx]
+    let row: ScoredRow
+    if (b) {
+      // AI 批量结果：pass=false=预筛拒绝；pass=true 直接带四维评分（云端 AI 分四维+source 本地补权）
+      const total = b.pass ? Math.round(100 * (0.3 * source.weight + 0.25 * b.novelty + 0.25 * b.relevance + 0.2 * b.utility)) : 0
+      row = {
+        raw: f.raw, fp: f.fp, now, expiresAt,
+        pass: b.pass, discardReason: b.reason,
+        total, novelty: b.novelty, relevance: b.relevance, utility: b.utility,
+        reason: b.reason, tags: b.tags, otFlag: b.otFlag, aiBy: ai.modelStrong,
+      }
     } else {
-      const r = prefilterByRules(raw.title, raw.summary, ai.dislikes)
-      pass = r.pass
-      discardReason = r.reason
+      // AI 不可用/失败：整源回落规则预筛+规则评分（与逐条版兜底语义一致）
+      const r = prefilterByRules(f.raw.title, f.raw.summary, ai.dislikes)
+      const s = scoreByRules(source, f.raw.title, f.raw.summary, domainSeen, ai.interests)
+      row = {
+        raw: f.raw, fp: f.fp, now, expiresAt,
+        pass: r.pass, discardReason: r.reason,
+        total: s.total, novelty: s.novelty, relevance: s.relevance, utility: s.utility,
+        reason: s.reason, tags: s.tags, otFlag: null, aiBy: 'rules',
+      }
     }
-    if (!pass) {
-      await env.DB.prepare(
+    scoredRows.push(row)
+  }
+
+  // D1 batch 一次提交整源写入（此前逐条 INSERT，每条 1 次往返）
+  const stmts = scoredRows.map((row) => {
+    const id = `itm_${crypto.randomUUID().slice(0, 13)}`
+    if (!row.pass) {
+      return env.DB.prepare(
         `INSERT INTO items (id, source_id, source_name, url, title, summary, fingerprint, published_at, fetched_at, stage, score_total, expires_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'discarded', 0, ?, ?)`,
-      )
-        .bind(`itm_${crypto.randomUUID().slice(0, 13)}`, source.id, source.name, raw.url, raw.title, raw.summary, fp, raw.publishedAt, now, expiresAt, now)
-        .run()
-      base.discardedCount++
-      domainCount.set(source.domain, domainSeen + 1)
-      continue
+      ).bind(id, source.id, source.name, row.raw.url, row.raw.title, row.raw.summary, row.fp, row.raw.publishedAt, row.now, row.expiresAt, row.now)
     }
-
-    // ④ 评分：AI 4b → 规则
-    const aiS = await aiScore(ai, raw.title, raw.summary, (n) => spendTokens(env, n))
-    let total: number
-    let sSource = source.weight
-    let novelty: number
-    let relevance: number
-    let utility: number
-    let reason: string
-    let tags: string[]
-    let otFlag: string | null = null
-    let aiBy = 'rules'
-    if (aiS) {
-      // 云端 AI 分已有四维；source 维度本地补权
-      total = Math.round(100 * (0.3 * source.weight + 0.25 * aiS.novelty + 0.25 * aiS.relevance + 0.2 * aiS.utility))
-      novelty = aiS.novelty
-      relevance = aiS.relevance
-      utility = aiS.utility
-      reason = aiS.reason
-      tags = aiS.tags
-      otFlag = aiS.otFlag
-      aiBy = ai.modelStrong
-    } else {
-      const r = scoreByRules(source, raw.title, raw.summary, domainSeen, ai.interests)
-      total = r.total
-      novelty = r.novelty
-      relevance = r.relevance
-      utility = r.utility
-      reason = r.reason
-      tags = r.tags
-    }
-
-    await env.DB.prepare(
+    return env.DB.prepare(
       `INSERT INTO items (id, source_id, source_name, url, title, summary, fingerprint, published_at, fetched_at, stage, score_total, score_source, score_novelty, score_relevance, score_utility, score_reason, ai_by, tags, ot_flag, expires_at, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'scored', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      id,
+      source.id,
+      source.name,
+      row.raw.url,
+      row.raw.title,
+      row.raw.summary,
+      row.fp,
+      row.raw.publishedAt,
+      row.now,
+      row.total,
+      source.weight,
+      row.novelty,
+      row.relevance,
+      row.utility,
+      row.reason,
+      row.aiBy,
+      JSON.stringify(row.tags),
+      row.otFlag,
+      // scored 层仍给 TTL（本地拉取后云端可清，04 §2 C2）；本地入库转 Curated
+      row.expiresAt,
+      row.now,
     )
-      .bind(
-        `itm_${crypto.randomUUID().slice(0, 13)}`,
-        source.id,
-        source.name,
-        raw.url,
-        raw.title,
-        raw.summary,
-        fp,
-        raw.publishedAt,
-        now,
-        total,
-        sSource,
-        novelty,
-        relevance,
-        utility,
-        reason,
-        aiBy,
-        JSON.stringify(tags),
-        otFlag,
-        // scored 层仍给 TTL（本地拉取后云端可清，04 §2 C2）；本地入库转 Curated
-        expiresAt,
-        now,
-      )
-      .run()
-    base.newCount++
+  })
+  if (stmts.length > 0) await env.DB.batch(stmts)
+  for (const row of scoredRows) {
+    if (row.pass) base.newCount++
+    else base.discardedCount++
+    const domainSeen = domainCount.get(source.domain) ?? 0
     domainCount.set(source.domain, domainSeen + 1)
   }
   base.ok = true
@@ -295,9 +314,20 @@ export interface RunSummary {
 
 /** cron / 手动触发入口：活跃源全量跑一轮 */
 export async function runPipeline(env: Env, ai: AiConfig): Promise<RunSummary> {
-  const { results: sources } = await env.DB.prepare('SELECT * FROM sources WHERE active = 1 ORDER BY tier').all<WorkerSource>()
+  const { results: activeSources } = await env.DB.prepare('SELECT * FROM sources WHERE active = 1 ORDER BY tier').all<WorkerSource>()
   const todayUtc = new Date().toISOString().slice(0, 10)
   const domainCount = new Map<string, number>()
+  // 单轮 24 源截断（对齐文件头注释的免费档子请求预算：4 批 × 并发 6——此截断此前缺失，
+  // 活跃源全量跑导致子请求数超限被 Cloudflare 硬截断）；排序最久未成功的源优先，
+  // 未轮到的源下一轮 cron 再跑
+  const MAX_SOURCES_PER_RUN = 24
+  const ranked = [...activeSources].sort((a, b) => {
+    const ta = a.last_ok_at ?? ''
+    const tb = b.last_ok_at ?? ''
+    return ta < tb ? -1 : ta > tb ? 1 : 0
+  })
+  const sources = ranked.slice(0, MAX_SOURCES_PER_RUN)
+  const skipped = ranked.length - sources.length
   for (const s of sources) domainCount.set(s.domain, 0)
 
   const results = await mapLimited(sources, CONCURRENCY, (s) => runSource(env, ai, s, domainCount, todayUtc))

@@ -12,6 +12,8 @@ export interface WorkerSource {
   tier: number
   weight: number
   active: number
+  /** D1 列 last_ok_at（蛇形原名）；SELECT * 返回时存在，单轮截断的「最久未成功优先」排序用 */
+  last_ok_at?: string | null
 }
 
 export interface RuleScore {
