@@ -237,26 +237,43 @@ fn open_conn(path: &PathBuf) -> Result<Connection, String> {
 /// payload JSON 提取（json_extract），三触发器保持与 items 表实时同步。
 /// 存量回填一次性（meta 键 fts_backfilled 守卫，首次建索引时灌全表）。
 fn init_fts(conn: &Connection) -> Result<(), String> {
+  // 结构版本化：FTS 列变化时递增 FTS_VER，旧结构 DROP 重建+全量回填
+  // （v2=加 notes 列对齐 searchAll 的批注搜索语义；此前 v1 只有 title/summary/content）
+  const FTS_VER: i64 = 2;
+  let current: i64 = conn
+    .query_row(
+      "SELECT COUNT(*) FROM meta WHERE key = 'fts_ver' AND json_extract(payload, '$.ver') = ?1",
+      [FTS_VER],
+      |r| r.get(0),
+    )
+    .map_err(|e| e.to_string())?;
+  if current == 0 {
+    conn
+      .execute_batch("DROP TABLE IF EXISTS items_fts;")
+      .map_err(|e| format!("清理旧 FTS 结构失败：{}", e))?;
+  }
   conn
     .execute_batch(
       r#"
 CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
-  title, summary, content,
+  title, summary, content, notes,
   item_id UNINDEXED,
   tokenize = 'trigram'
 );
 CREATE TRIGGER IF NOT EXISTS items_fts_ai AFTER INSERT ON items BEGIN
-  INSERT INTO items_fts(item_id, title, summary, content)
+  INSERT INTO items_fts(item_id, title, summary, content, notes)
   VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
           COALESCE(json_extract(new.payload,'$.summary'),''),
-          COALESCE(json_extract(new.payload,'$.content'),''));
+          COALESCE(json_extract(new.payload,'$.content'),''),
+          COALESCE(json_extract(new.payload,'$.annotation.notes'),''));
 END;
 CREATE TRIGGER IF NOT EXISTS items_fts_au AFTER UPDATE ON items BEGIN
   DELETE FROM items_fts WHERE item_id = old.id;
-  INSERT INTO items_fts(item_id, title, summary, content)
+  INSERT INTO items_fts(item_id, title, summary, content, notes)
   VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
           COALESCE(json_extract(new.payload,'$.summary'),''),
-          COALESCE(json_extract(new.payload,'$.content'),''));
+          COALESCE(json_extract(new.payload,'$.content'),''),
+          COALESCE(json_extract(new.payload,'$.annotation.notes'),''));
 END;
 CREATE TRIGGER IF NOT EXISTS items_fts_ad AFTER DELETE ON items BEGIN
   DELETE FROM items_fts WHERE item_id = old.id;
@@ -265,18 +282,19 @@ END;
     )
     .map_err(|e| format!("建 FTS 虚表失败：{}", e))?;
   let backfilled: i64 = conn
-    .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_backfilled'", [], |r| r.get(0))
+    .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_ver'", [], |r| r.get(0))
     .map_err(|e| e.to_string())?;
-  if backfilled == 0 {
+  if backfilled == 0 || current == 0 {
     conn
       .execute_batch(
         r#"
-INSERT INTO items_fts(item_id, title, summary, content)
+INSERT INTO items_fts(item_id, title, summary, content, notes)
 SELECT id, COALESCE(json_extract(payload,'$.title'),''),
        COALESCE(json_extract(payload,'$.summary'),''),
-       COALESCE(json_extract(payload,'$.content'),'')
+       COALESCE(json_extract(payload,'$.content'),''),
+       COALESCE(json_extract(payload,'$.annotation.notes'),'')
 FROM items;
-INSERT OR IGNORE INTO meta (key, payload) VALUES ('fts_backfilled', '{"key":"fts_backfilled","value":1}');
+INSERT OR REPLACE INTO meta (key, payload) VALUES ('fts_ver', '{"key":"fts_ver","ver":2}');
 "#,
       )
       .map_err(|e| format!("FTS 存量回填失败：{}", e))?;
@@ -634,6 +652,7 @@ mod tests {
       )
       .unwrap();
     init_fts(&conn).unwrap();
+    init_fts(&conn).unwrap(); // 二次调用：结构版本化幂等（不重复回填不重建）
     // 灌三条（走 INSERT 触发器：title/summary/content 由 payload 提取）
     for (id, kw) in [("itm_1", "独立开发"), ("itm_2", "融资动态"), ("itm_3", "AI 应用工具")] {
       conn
@@ -674,9 +693,9 @@ mod tests {
       .query_row("SELECT COUNT(*) FROM items_fts WHERE item_id = 'itm_2'", [], |r| r.get(0))
       .unwrap();
     assert_eq!(gone, 0, "DELETE 后 FTS 行应同步删除");
-    // 存量回填守卫：fts_backfilled 已登记
+    // 结构版本化幂等：二次调用不重建（fts_ver 标记在位）
     let marked: i64 = conn
-      .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_backfilled'", [], |r| r.get(0))
+      .query_row("SELECT COUNT(*) FROM meta WHERE key = 'fts_ver'", [], |r| r.get(0))
       .unwrap();
     assert_eq!(marked, 1);
   }

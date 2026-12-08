@@ -6,6 +6,8 @@
  * 5 万条量级内全量扫描够用（毫秒级），不做全文索引。
  */
 import { db } from '../db/schema'
+import { getBackend } from '../db/delegate'
+import type { Item } from '../types/models'
 import { todayLocal, fmtCompact } from './datetime'
 import { GLOSSARY } from '../content/help'
 
@@ -63,14 +65,39 @@ function hit(
   return null
 }
 
-/** 跨模块检索：q 为空返回空数组；各模块限 5 条 */
+/** 跨模块检索：q 为空返回空数组；各模块限 5 条。
+ *  条目检索（性能批 P0-2）：桌面版 q≥3 字符时走 items_fts（FTS5 trigram，与子串语义对齐）
+ *  候选集缩小——此前五表全量载入+逐条子串匹配随库线性涨（含正文回填后更重）；
+ *  短词（<3 字符，trigram 最小粒度）/浏览器版/FTS 不可用时回落全表路径，语义不变 */
+async function itemCandidates(q: string): Promise<Item[] | null> {
+  if (q.length < 3) return null
+  try {
+    // FTS 短语转义：双引号包裹，内部双引号成对转义（防 MATCH 语法破坏）
+    const phrase = `"${q.replaceAll('"', '""')}"`
+    const rows = await getBackend().aggregate?.(
+      'items_fts',
+      'SELECT item_id FROM items_fts WHERE items_fts MATCH ? LIMIT 500',
+      [phrase],
+    )
+    if (rows === undefined || rows === null) return null // 后端不支持 aggregate→回落全量（浏览器版/内存后端）
+    if (rows.length === 0) return [] // FTS 真实零命中
+    const ids = rows.map((r) => String(r.item_id))
+    const hits = await db.items.where('id').anyOf(ids).toArray()
+    return hits
+  } catch {
+    return null
+  }
+}
+
 export async function searchAll(qRaw: string): Promise<SearchHit[]> {
   const q = qRaw.trim().toLowerCase()
   if (!q) return []
+  // 条目候选集：FTS 命中（桌面版长词）或全量（回落）；其余四表保持全量（量级小）
+  const ftsItems = await itemCandidates(q)
   const [notes, tasks, items, reviews, insights] = await Promise.all([
     db.notes.toArray(),
     db.tasks.toArray(),
-    db.items.toArray(),
+    ftsItems !== null ? Promise.resolve(ftsItems) : db.items.toArray(),
     db.reviews.toArray(),
     db.insights.toArray(),
   ])
