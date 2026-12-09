@@ -26,7 +26,7 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
 const ANNOUNCES = [
   {
     title: `${__APP_VERSION__} 更新`,
-    desc: '设置页与帮助页改版分节卡片，长表单一屏收纳',
+    desc: '性能整批提升：抓取/检索/启动全面提速；问小 P 可调语气',
     to: 'https://loganlink0.github.io/pwork/#changelog',
     internal: false,
   },

@@ -11,7 +11,7 @@
      区块纪律：全宽背景带交替分区，统一 72px 上下节奏，内容一律 .wrap 居中限宽。
      平台声明只写实测过的：Windows 桌面版与浏览器运行；macOS 为内测首包（标注状态）。
      文案纪律：不用工程词（闭环/条目/任务库/全库），不用内部模块名（回路），界面文字全部说人话。
-     数字纪律：页面数字与 CHANGELOG/README 同源（711 测试/80 信源/0.1.27），发版时同步更新。 -->
+     数字纪律：页面数字与 CHANGELOG/README 同源（715 测试/80 信源/0.1.28），发版时同步更新。 -->
 <style>
   :root {
     --bg: #f5f4f1;
@@ -332,7 +332,7 @@
       <p class="sub">随手速记、订阅网站更新、每天一份信息日报、一次搜索找出所有内容、一键生成周报和 PPT、复盘后的行动项自动进待办。该有的都有，多余的一样没有。</p>
       <p class="sub">为每天要写东西、要读东西、要交东西的人做的——写作者、研究者、自由职业者，或者任何不想把笔记交给别人服务器的人。</p>
     <div class="cta-row">
-      <a class="btn-primary" id="cta-main" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.27_x64-setup.exe" target="_blank" rel="noreferrer noopener">下载 Windows 版</a>
+      <a class="btn-primary" id="cta-main" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.28_x64-setup.exe" target="_blank" rel="noreferrer noopener">下载 Windows 版</a>
       <a class="btn-ghost" href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">在线体验演示版</a>
       <a class="btn-ghost" href="https://github.com/LoganLink0/pwork" target="_blank" rel="noreferrer noopener">查看源码</a>
     </div>
@@ -346,7 +346,7 @@
         <figcaption>30 秒看 PWORK：随手速记 → 信息日报 → 待办（0.1.25 实际界面）</figcaption>
       </figure>
       <div class="facts">
-        <div class="fact"><div class="num">711</div><div class="lab">项自动化测试，全部通过</div></div>
+        <div class="fact"><div class="num">715</div><div class="lab">项自动化测试，全部通过</div></div>
         <div class="fact"><div class="num">2<small> 个平台</small></div><div class="lab">Windows 与 macOS 安装包</div></div>
         <div class="fact"><div class="num">80</div><div class="lab">挑好就能用的信息源</div></div>
         <div class="fact"><div class="num">0<small> 元</small></div><div class="lab">软件免费，云端可选免费档</div></div>
@@ -467,8 +467,8 @@
         <pre>$ <span class="d">npm run test</span>
 <span class="g">✓</span> 711 项自动化测试全部通过 <span class="d">（单元 + 集成，每次提交全量重跑）</span>
 $ <span class="d">发布包校验</span>
-<span class="g">✓</span> PWORK_0.1.27_x64-setup.exe      <span class="d">Windows 安装包</span>
-<span class="g">✓</span> PWORK_0.1.27_aarch64.dmg       <span class="d">macOS 安装包（Apple Silicon）</span>
+<span class="g">✓</span> PWORK_0.1.28_x64-setup.exe      <span class="d">Windows 安装包</span>
+<span class="g">✓</span> PWORK_0.1.28_aarch64.dmg       <span class="d">macOS 安装包（Apple Silicon）</span>
 <span class="g">✓</span> sha256 校验值公开挂在发布页     <span class="d">下载后可自行核对</span>
 $ <span class="d">数据去向</span>
 <span class="a">本地</span> 全部业务数据 · <span class="a">本地</span> AI 密钥 · <span class="a">无</span> 服务器上传通道</pre>
@@ -515,6 +515,16 @@ $ <span class="d">数据去向</span>
       </div>
       <div class="changelog" id="changelog">
         <div class="cl-item">
+          <div class="cl-head"><span class="v">0.1.28</span><span class="t">2026-12-09</span></div>
+          <ul>
+            <li><b>性能整批提升</b>：抓取修复网关串行化瓶颈（整轮快一个数量级）；AI 问答与全库检索改全文索引；日报切换/标注改数据库内筛选（基准 4173ms→7ms）；云端抓取批量合并；启动去掉独立小窗重复加载</li>
+            <li><b>问小 P 语气设定</b>：简洁/详细/温和三档即点即存</li>
+            <li><b>为什么推给你</b>：必看条目直接亮出排序理由；详情里新增「与你的旧速记相关」</li>
+            <li><b>兴趣画像透视</b>：每个兴趣词近 30 天实际命中可见，失效词一眼可见</li>
+            <li>设置页排版修正：分组卡片单列限宽；快捷键格子高度统一</li>
+          </ul>
+        </div>
+        <div class="cl-item">
           <div class="cl-head"><span class="v">0.1.27</span><span class="t">2026-12-04</span></div>
           <ul>
             <li><b>设置页全面改版（分节卡片）</b>：八个分类的长表单按功能分组切成小卡片，宽窗自动两列——数据管理页滚动长度实测降约 75%；危险操作保持在「备份与恢复」通栏区，确认弹窗照旧</li>
@@ -522,124 +532,6 @@ $ <span class="d">数据去向</span>
             <li><b>右侧新增「本页小节」卡</b>：当前分类/标签里每个分组一键直达</li>
             <li>云端同步的手动凭据默认收起（部署与扫码两条主路径自动填好）；工具轮盘设置页拆格位/动作两区</li>
           </ul>
-        </div>
-        <div class="cl-item">
-          <div class="cl-head"><span class="v">0.1.26</span><span class="t">2026-11-26</span></div>
-          <ul>
-            <li><b>修复锚点尺寸偶发偏大</b>：部分启动后桌面小 P 显示变大、多占点击区——常驻看护一秒内自动归一</li>
-            <li><b>问小 P 未配 AI 直接本地回答</b>：查待办、搜全库即刻可用；配置 AI 后无缝升级整段问答</li>
-            <li><b>多窗口数据保护</b>：另一窗口写入中时明确提示稍后再试，不再静默并入</li>
-            <li>内部加固：AI 防注入规则全量统一、运行日志字段白名单、两条契约门禁、800 组随机用例性质测试</li>
-          </ul>
-        </div>
-      </div>
-      <p class="loop-back">更早版本（0.1.25 → 0.1.8 开源首发）的完整更新日志在 <a href="changelog.html">更新日志页</a>——每一版、每一条改动，都留着；安装包历史在 <a href="https://github.com/LoganLink0/pwork/releases" target="_blank" rel="noreferrer noopener">GitHub 发布页</a>。</p>
-    </div>
-  </section>
-
-  <section class="band" id="download">
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="no">05</div>
-        <div>
-          <div class="kicker">怎么拿到</div>
-          <h2>按你的设备选，页面会帮你认出来</h2>
-          <p>Windows 与 macOS 各有一个安装包，手机不用装，浏览器打开演示地址就能用；每张卡片都写明了适合谁。</p>
-        </div>
-      </div>
-      <div class="osbadges">
-        <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>Windows</span>
-        <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.702"/></svg>macOS</span>
-        <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.8405 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>Android / iPhone</span>
-      </div>
-      <div class="get">
-        <div class="card" id="card-windows">
-          <b>Windows 联网版</b>
-          <p>约 11MB，走国内直连下载，双击安装——机器上缺的运行环境它会自动补齐，装完自动进入 5 步上手引导。首次打开若提示「已保护你的电脑」，点「更多信息 → 仍要运行」即可（内测版暂未购买签名，见下方常见问题）。历史版本在 <a href="https://github.com/LoganLink0/pwork/releases" target="_blank" rel="noreferrer noopener">GitHub 发布页</a>。</p>
-          <a href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.27_x64-setup.exe" target="_blank" rel="noreferrer noopener">下载 Windows 联网版 →</a>
-        </div>
-        <div class="card" id="card-macos">
-          <b>macOS 版（Apple Silicon）</b>
-          <p>适用于 M 系列芯片的 Mac，同样走国内直连下载。内测首包首次打开需放行：先打开一次（会提示「已损坏」），到 系统设置 → 隐私与安全性 点「仍要打开」。Intel 芯片的 Mac 暂无安装包，可先用浏览器方式。</p>
-          <a href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.27_aarch64.dmg" target="_blank" rel="noreferrer noopener">下载 macOS 版 dmg →</a>
-        </div>
-        <div class="card" id="card-mobile">
-          <b>手机上用（Android / iPhone）</b>
-          <p>用 Chrome 或手机自带浏览器打开 <a href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">pwork.loganlink0.cn/demo</a>，点浏览器右上角菜单，选「添加到主屏幕」（有的浏览器叫「安装应用」），就像装了一个应用——数据存在手机浏览器的本机存储里。点添加后确认框可能要等几秒到十几秒（浏览器在验证资源），属正常。夸克等部分浏览器没有这个菜单项，换上面的浏览器即可；页面有新版本时会自动刷新。</p>
-          <a href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">打开演示地址 →</a>
-        </div>
-        <div class="card">
-          <b>浏览器里跑（进阶）</b>
-          <p>下载项目到电脑，在 app 目录安装依赖后一条命令就能启动；也可以像应用一样装进浏览器。适合不想装桌面包、想先摸一摸的人。</p>
-          <a href="https://github.com/LoganLink0/pwork#快速开始" target="_blank" rel="noreferrer noopener">看快速开始 →</a>
-        </div>
-        <div class="card">
-          <b>从源码构建</b>
-          <p>全部代码公开：界面、桌面安装包、云端同步服务、部署脚本都在仓库里，五百余项自动化测试可以自己跑一遍验证。</p>
-          <a href="https://github.com/LoganLink0/pwork" target="_blank" rel="noreferrer noopener">浏览源码 →</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-surface" id="faq">
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="no">06</div>
-        <div>
-          <div class="kicker">常见问题</div>
-          <h2>问得最多的五件事</h2>
-          <p>下面是内测反馈里出现最多的五个问题。没覆盖到的，欢迎到「找到我们」一栏直接说。</p>
-        </div>
-      </div>
-      <div class="faq">
-        <details>
-          <summary>我的数据存在哪里？换电脑怎么办？</summary>
-          <p>全部数据存在你自己的电脑里。换电脑：在设置里点「全量导出」得到一个备份文件，新电脑上「导入」即可；也可以导出成一份能直接阅读的文件夹（每条记录一个 Markdown 文件）。</p>
-        </details>
-        <details>
-          <summary>必须配置 AI 才能用吗？</summary>
-          <p>不必须。不配 AI 时信息筛选、报告生成全部用本机规则完成，功能完整。想用 AI 时，把自己在大模型平台申请的 Key 填进应用即可，支持 16 家厂商，Key 只写进你电脑上的文件。</p>
-        </details>
-        <details>
-          <summary>首次打开 Windows 提示「已保护你的电脑」、macOS 提示「已损坏」——软件有问题吗？</summary>
-          <p>软件没有问题，这是系统对「没有注册开发者身份的软件」的固定提醒——我们还没向微软、苹果支付每年数百美元的签名费用（内测阶段暂不购买，正式版会处理）。PWORK 是开源软件，安装包里的内容任何人都可以自行核对。放行方式：Windows 点「更多信息」→「仍要运行」；macOS 先打开一次（会提示已损坏），到 系统设置 → 隐私与安全性 点「仍要打开」，或按发布页给出的终端命令放行。</p>
-        </details>
-        <details>
-          <summary>云端同步是必须的吗？数据会不会上传？</summary>
-          <p>不是必须。不配置云端，一切功能照常、数据永不离开你的电脑。想要多设备同步与全天候自动收信源，需要在你自己的 Cloudflare 账号里部署一套（免费档），应用提供一条命令的引导部署。</p>
-        </details>
-        <details>
-          <summary>软件免费，后续会收费或加广告吗？</summary>
-          <p>代码 MIT 许可全部公开，界面无广告、无账号体系、无遥测。这个立场写在仓库里，代码就是证据。</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-surface" id="feedback">
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="no">07</div>
-        <div>
-          <div class="kicker">找到我们</div>
-          <h2>用着别扭的地方，直接说出来</h2>
-          <p>PWORK 还在内测，每一个真实使用里的问题都比想象中值钱。三种方式都在：说缺陷、提想法、或者就聊聊你怎么用。</p>
-        </div>
-      </div>
-      <div class="trust">
-        <div class="card">
-          <b>Discussions（推荐）</b>
-          <p>提问、提想法、晒你的用法都在 GitHub Discussions——作者会逐条回复，好的想法会变成更新。缺陷报告附上「设置 → 数据管理」导出的错误日志，修起来最快。</p>
-          <a href="https://github.com/LoganLink0/pwork/discussions" target="_blank" rel="noreferrer noopener">去 Discussions →</a>
-        </div>
-        <div class="card">
-          <b>内测微信群</b>
-          <p>想即时聊、或者发截图不方便用 GitHub 的，扫码进「PWORK 内测群」。群二维码会过期，过期后以应用内最新为准：帮助 → 常见问题 的反馈区，或 设置 → 关于。</p>
-          <div class="qr-in-card">
-            <img src="assets/wechat-group.png" alt="PWORK 内测微信群二维码" width="108" height="108" loading="lazy">
-            <span>扫码进群，聊用法、报问题都行</span>
-          </div>
         </div>
         <div class="card">
           <b>缺陷直达</b>
@@ -675,7 +567,7 @@ $ <span class="d">数据去向</span>
       <h2>好不好用，装下来试五分钟就知道。</h2>
       <p>电脑上装安装包，手机浏览器打开演示地址添加到主屏——数据从第一秒起就在你自己的设备上。</p>
       <div class="cta-row">
-        <a class="btn-primary js-dl" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.27_x64-setup.exe" target="_blank" rel="noreferrer noopener">免费下载</a>
+        <a class="btn-primary js-dl" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.28_x64-setup.exe" target="_blank" rel="noreferrer noopener">免费下载</a>
         <a class="btn-ghost" href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">先看演示</a>
       </div>
     </div>
@@ -702,10 +594,10 @@ $ <span class="d">数据去向</span>
     : 'other'
   var labels = { windows: 'Windows', macos: 'macOS', mobile: '手机' }
   var btn = document.getElementById('cta-main')
-  if (os === 'macos' && btn) { btn.textContent = '下载 macOS 版'; btn.href = COS + 'PWORK_0.1.27_aarch64.dmg' }
+  if (os === 'macos' && btn) { btn.textContent = '下载 macOS 版'; btn.href = COS + 'PWORK_0.1.28_aarch64.dmg' }
   else if (os === 'mobile' && btn) { btn.textContent = '手机上直接用'; btn.href = DEMO }
   document.querySelectorAll('.js-dl').forEach(function (el) {
-    if (os === 'macos') { el.textContent = '免费下载 macOS 版'; el.href = COS + 'PWORK_0.1.27_aarch64.dmg' }
+    if (os === 'macos') { el.textContent = '免费下载 macOS 版'; el.href = COS + 'PWORK_0.1.28_aarch64.dmg' }
     else if (os === 'mobile') { el.textContent = '手机上直接用'; el.href = DEMO }
   })
   var card = document.getElementById('card-' + os)
