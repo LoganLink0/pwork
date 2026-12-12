@@ -301,6 +301,54 @@
   @media (max-width: 560px) {
     .mods { grid-template-columns: 1fr; }
   }
+
+  /* 界面速览（性能批收官的对外展示）：矢量界面演示双图 + 性能对比表（2026-12-09） */
+  .preview-duo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 20px;
+    margin-top: 28px;
+  }
+  .preview-card {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .preview-card figcaption {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .preview-card img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .preview-note { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+  .perf-table { margin-top: 24px; display: flex; flex-direction: column; gap: 8px; }
+  .perf-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .perf-row.perf-head {
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: none;
+    border: none;
+    padding-bottom: 4px;
+    font-size: 13px;
+  }
+  .perf-row .good { color: #a34e12; font-weight: 700; }
+  .perf-note { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+  @media (max-width: 760px) {
+    .perf-row { grid-template-columns: 1fr; gap: 4px; }
+    .preview-duo { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -386,6 +434,52 @@
         </div>
       </div>
       <p class="loop-back">所以下次看到这个橙色的 P，希望你想起的不是「一款软件」——是那个一直在你电脑里、听你说、帮你做的伙伴。</p>
+      <div class="preview-duo">
+        <figure class="preview-card">
+          <figcaption>浅色主题 · 设置 → 数据管理</figcaption>
+          <img src="assets/demo/settings-data-light.svg" alt="PWORK 设置页数据管理分类的界面演示：左侧分类导航选中数据管理，内容区为备份与恢复、导出带走、从其他工具导入、外部接入、本机状态五张分组卡片，右栏为状态速览、常用入口与本页小节" loading="lazy">
+        </figure>
+        <figure class="preview-card">
+          <figcaption>深色主题 · 同一页面自动适配</figcaption>
+          <img src="assets/demo/settings-data-dark.svg" alt="PWORK 设置页数据管理分类的深色主题演示，布局与浅色一致" loading="lazy">
+        </figure>
+      </div>
+      <p class="preview-note">以上为界面矢量示意（与实际界面的布局、文案一致，随版本更新重绘）。「软件外面」区的在线演示可立即打开网页版亲手操作。</p>
+    </div>
+  </section>
+
+  <section class="band band-surface" id="perf">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker">性能</div>
+          <h2>不只是功能齐全——快，且可量化</h2>
+          <p>5 万条数据灌库实测（2026-12-09，量测脚本随仓库开源），关键路径全部走数据库索引与全文索引，而非全表拉取后在应用层过滤。</p>
+        </div>
+      </div>
+      <div class="perf-table" role="table" aria-label="关键路径性能对比">
+        <div class="perf-row perf-head" role="row">
+          <span role="columnheader">关键路径</span>
+          <span role="columnheader">常见做法（全表拉取+应用层过滤）</span>
+          <span role="columnheader">PWORK（索引下推+全文索引）</span>
+        </div>
+        <div class="perf-row" role="row">
+          <span role="cell">日期集合类查询</span>
+          <span role="cell">4173ms</span>
+          <span role="cell" class="good">7ms</span>
+        </div>
+        <div class="perf-row" role="row">
+          <span role="cell">全库检索（含正文）</span>
+          <span role="cell">随库线性变慢</span>
+          <span role="cell" class="good">FTS5 索引，毫秒级不随库增长</span>
+        </div>
+        <div class="perf-row" role="row">
+          <span role="cell">一轮信源抓取（含失效源）</span>
+          <span role="cell">串行通路，最坏分钟级</span>
+          <span role="cell" class="good">并发+快速判负，快一个数量级</span>
+        </div>
+      </div>
+      <p class="perf-note">量测口径与脚本见仓库 <a href="https://github.com/LoganLink0/pwork/blob/master/docs/development.md" target="_blank" rel="noreferrer noopener">development.md</a> 的「性能基线」节（5 万条目灌库、495MB 含正文全文）。</p>
     </div>
   </section>
 
