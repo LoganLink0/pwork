@@ -105,20 +105,14 @@ describe('工作台壳（W1）', () => {
   it('速记浮层：Ctrl+Enter 连记——存了继续（浮层不关、回执计数、标签沿用），按钮保存收尾关闭（2026-10-24）', { timeout: 30000 }, async () => {
     const user = userEvent.setup()
     render(<App />)
-    // 事件时间线探针（CI 确定性失败排查 2026-12-13）：捕获捕获阶段的关键事件与时刻的 hash，
-    // 现场 dump 在下方诊断块——本地 8 轮零复现，靠 CI 日志定位「会议」落进正文与 hash 导航的来源
-    const trail: string[] = []
-    const rec = (e: Event) => {
-      const t = e.target as HTMLElement | null
-      const label = t?.getAttribute?.('aria-label') || t?.tagName?.toLowerCase() || '?'
-      const val = (t as HTMLInputElement)?.value !== undefined ? ` val="${String((t as HTMLInputElement).value).slice(0, 18)}"` : ''
-      trail.push(`${Math.round(performance.now())} ${e.type} ${label}${val} hash=${window.location.hash}`)
-    }
-    for (const type of ['keydown', 'input', 'click', 'focusin', 'hashchange']) {
-      document.addEventListener(type, rec, true)
-    }
     await user.keyboard('n')
     const ta = await screen.findByLabelText('速记内容')
+    // 等浮层自动聚焦落定再操作（2026-12-13 CI 连续红灯根因）：QuickNote 挂载时用
+    // requestAnimationFrame 聚焦正文，CI 慢环境下该回调若在「聚焦标签框输入」进行中
+    // 才触发，焦点会被抢回正文，此后字符全部落进正文（CI 事件时间线实锤：focusin 标签
+    // → 同毫秒 focusin 速记内容 → "会议"进正文）。本地快、rAF 先落定，故一直零复现。
+    // 等正文持有焦点（rAF 已执行完），后续标签框聚焦不再被抢。
+    await waitFor(() => expect(document.activeElement).toBe(ta))
 
     // 第一条：先设标签再回正文输入框，Ctrl+Enter 存了继续
     await user.type(screen.getByLabelText('标签'), '会议')
@@ -137,9 +131,7 @@ describe('工作台壳（W1）', () => {
       console.log('[diag-连记] ui.quickOpen =', useUi.getState().quickOpen, '| ui.paletteOpen =', useUi.getState().paletteOpen)
       console.log('[diag-连记] overlay 数量 =', document.querySelectorAll('.overlay').length, '| qn-modal =', document.querySelectorAll('.qn-modal').length)
       console.log('[diag-连记] 标签框匹配数 =', tagsAll.length, '| 各值 =', tagsAll.map((el) => (el as HTMLInputElement).value))
-      console.log('[diag-连记] notes =', JSON.stringify(useNotes.getState().notes.map((n) => ({ id: n.id, body: n.body.slice(0, 12), tags: n.tags }))))
-      console.log('[diag-连记] activeElement =', document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)
-      console.log('[diag-连记] 事件时间线 =\n' + trail.join('\n'))
+      console.log('[diag-连记] notes =', JSON.stringify(useNotes.getState().notes.map((n) => ({ body: n.body.slice(0, 12), tags: n.tags }))))
       throw e
     }
     await waitFor(() => expect(screen.getByTestId('qn-saved')).toHaveTextContent('已保存 1 条'), { timeout: 8000 })
