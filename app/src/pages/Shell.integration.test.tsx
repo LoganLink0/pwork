@@ -105,6 +105,18 @@ describe('工作台壳（W1）', () => {
   it('速记浮层：Ctrl+Enter 连记——存了继续（浮层不关、回执计数、标签沿用），按钮保存收尾关闭（2026-10-24）', { timeout: 30000 }, async () => {
     const user = userEvent.setup()
     render(<App />)
+    // 事件时间线探针（CI 确定性失败排查 2026-12-13）：捕获捕获阶段的关键事件与时刻的 hash，
+    // 现场 dump 在下方诊断块——本地 8 轮零复现，靠 CI 日志定位「会议」落进正文与 hash 导航的来源
+    const trail: string[] = []
+    const rec = (e: Event) => {
+      const t = e.target as HTMLElement | null
+      const label = t?.getAttribute?.('aria-label') || t?.tagName?.toLowerCase() || '?'
+      const val = (t as HTMLInputElement)?.value !== undefined ? ` val="${String((t as HTMLInputElement).value).slice(0, 18)}"` : ''
+      trail.push(`${Math.round(performance.now())} ${e.type} ${label}${val} hash=${window.location.hash}`)
+    }
+    for (const type of ['keydown', 'input', 'click', 'focusin', 'hashchange']) {
+      document.addEventListener(type, rec, true)
+    }
     await user.keyboard('n')
     const ta = await screen.findByLabelText('速记内容')
 
@@ -125,7 +137,9 @@ describe('工作台壳（W1）', () => {
       console.log('[diag-连记] ui.quickOpen =', useUi.getState().quickOpen, '| ui.paletteOpen =', useUi.getState().paletteOpen)
       console.log('[diag-连记] overlay 数量 =', document.querySelectorAll('.overlay').length, '| qn-modal =', document.querySelectorAll('.qn-modal').length)
       console.log('[diag-连记] 标签框匹配数 =', tagsAll.length, '| 各值 =', tagsAll.map((el) => (el as HTMLInputElement).value))
-      console.log('[diag-连记] notes =', JSON.stringify(useNotes.getState().notes.map((n) => ({ body: n.body.slice(0, 12), tags: n.tags }))))
+      console.log('[diag-连记] notes =', JSON.stringify(useNotes.getState().notes.map((n) => ({ id: n.id, body: n.body.slice(0, 12), tags: n.tags }))))
+      console.log('[diag-连记] activeElement =', document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)
+      console.log('[diag-连记] 事件时间线 =\n' + trail.join('\n'))
       throw e
     }
     await waitFor(() => expect(screen.getByTestId('qn-saved')).toHaveTextContent('已保存 1 条'), { timeout: 8000 })
