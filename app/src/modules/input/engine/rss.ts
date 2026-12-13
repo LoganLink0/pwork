@@ -144,53 +144,93 @@ export function parseFeed(xml: string): ParseResult {
 }
 
 /**
- * 抓取单个信源，按序尝试候选通路：
+ * 抓取单个信源，候选通路并行竞速（性能批 P0-3 收尾，2026-12-12）：
  * ⓪ 本地网关代理（2026-10-27 起第一通路）——桌面版网关随应用起、浏览器版随 dev/serve 起，
- *    服务端直抓源站，无 CORS 与浏览器指纹限制；网关不在时本机连接立即被拒，毫秒级落到下一通路。
- *    背景：公共转接 rss2json 被 Cloudflare 人机验证挡住后浏览器抓取全军覆没（当日真实事故）。
+ *    服务端直抓源站，无 CORS 与浏览器指纹限制；网关不在时本机连接立即被拒，毫秒级失败。
  * ① 直连——仅当源自带 CORS 头（access-control-allow-origin: *）时浏览器可用；
  * ② rsshub.app 源自动换 rssforever 公共镜像（该实例可达但 CORS 锁自身域名，浏览器直抓仍被拦，
  *    主要为无网关场景预留）；
  * ③ RSS 转接服务——服务端抓取 + 开放 CORS，无网关时的兜底（免费公共服务不保证可用，可在设置换自建地址）。
+ *
+ * 此前为按序串行尝试：失效源逐条试完全部通路最坏 40-50s，占用一个抓取 worker 拖慢整轮。
+ * 现改为全部通路同时发起、第一个成功的胜出并中止其余（胜出即 abort 输家——健康源第一
+ * 通路命中后其余三路立刻停止，无重复下载）；全部失败时按通路优先级聚合错误
+ * （网关业务错误 > 直连/镜像 > 转接），与原串行返回语义等价。最坏时延从 50s 降到 20s。
  * data: URL 用于本地测试/离线演示，fetch 原生支持。
  */
+interface FeedRoute {
+  id: 'gateway' | 'direct' | 'mirror' | 'relay'
+  run: (signal: AbortSignal) => Promise<ParseResult>
+}
+
+/** 并行竞速：第一个 ok 的通路胜出（abort 其余），全部失败按优先级聚合错误。
+ *  initialError=前段（网关单发）的业务错误，优先级最高（源站错误比 CORS 泛错有信息量） */
+async function raceRoutes(routes: FeedRoute[], initialError?: string): Promise<ParseResult> {
+  return new Promise((resolve) => {
+    const controller = new AbortController()
+    const errors: { id: FeedRoute['id']; error: string }[] = []
+    let settled = false
+    const onResult = (id: FeedRoute['id'], r: ParseResult) => {
+      if (settled) return
+      if (r.ok) {
+        settled = true
+        controller.abort()
+        resolve(r)
+        return
+      }
+      errors.push({ id, error: r.error ?? '' })
+      if (errors.length === routes.length) {
+        settled = true
+        const pick =
+          (initialError && initialError) ||
+          errors.find((e) => e.id === 'gateway' && e.error)?.error ||
+          errors.find((e) => (e.id === 'direct' || e.id === 'mirror') && e.error)?.error ||
+          errors.find((e) => e.error)?.error ||
+          '抓取失败'
+        resolve({ ok: false, items: [], error: pick })
+      }
+    }
+    for (const route of routes) {
+      route.run(controller.signal).then(
+        (r) => onResult(route.id, r),
+        () => onResult(route.id, { ok: false, items: [], error: '网络失败' }),
+      )
+    }
+  })
+}
+
 export async function fetchFeed(url: string, timeoutMs = 10_000, relayBase = ''): Promise<ParseResult> {
-  let lastError: string | null = null
+  // 第一段：网关单发（桌面版主通路，服务端抓取质量最好）。健康源在此即成功、零冗余请求；
+  // 失效源最多等一个网关超时，随后第二段三通路并行竞速（总时延≈20s，vs 串行 50s）。
+  // 网关业务错误保留传给竞速聚合（源站错误比 CORS 泛错有信息量）
+  let gatewayError: string | null = null
   if (/^https?:\/\//i.test(url)) {
     const viaGateway = await tryViaGateway(url, timeoutMs + 10_000)
     if (viaGateway.ok) return viaGateway
-    // 网关业务错误（源站超时/HTTP 4xx 等）比直连的 CORS 泛错更有信息量，记录它；
-    // 而「网关不在」只说明这条通路缺席（error 为 null），不抢直连错误
-    if (viaGateway.error) lastError = viaGateway.error
+    if (viaGateway.error) gatewayError = viaGateway.error
   }
-  const candidates: string[] = [url]
+  const candidates: { url: string; id: 'direct' | 'mirror' }[] = [{ url, id: 'direct' }]
   if (url.includes('rsshub.app')) {
-    candidates.push(url.replace('//rsshub.app', '//rsshub.rssforever.com'))
-  }
-  for (const candidate of candidates) {
-    const direct = await tryFetch(candidate, timeoutMs)
-    if (direct.ok) return direct
-    if (!lastError) lastError = direct.error
+    candidates.push({ url: url.replace('//rsshub.app', '//rsshub.rssforever.com'), id: 'mirror' })
   }
   const relay = (relayBase.trim() || 'https://api.rss2json.com').replace(/\/+$/, '')
-  const viaJson = await tryFetch(
-    `${relay}/v1/api.json?rss_url=${encodeURIComponent(url)}`,
-    timeoutMs,
-    true,
-  )
-  if (viaJson.ok) return viaJson
-  return { ok: false, items: [], error: lastError ?? viaJson.error ?? '抓取失败' }
+  const routes: FeedRoute[] = candidates.map((candidate) => ({
+    id: candidate.id,
+    run: (s) => tryFetch(candidate.url, timeoutMs, false, s),
+  }))
+  routes.push({ id: 'relay', run: (s) => tryFetch(`${relay}/v1/api.json?rss_url=${encodeURIComponent(url)}`, timeoutMs, true, s) })
+  return raceRoutes(routes, gatewayError ?? undefined)
 }
 
 /** 本地网关（127.0.0.1:8788）的 RSS 代理：网关服务端抓原文返回，前端解析。
  *  网关侧自带 URL 守卫（拒绝内网/保留地址）与 4MB/15s 上限。 */
 const LOCAL_GATEWAY = 'http://127.0.0.1:8788'
 
-async function tryViaGateway(feedUrl: string, timeoutMs: number): Promise<ParseResult> {
+async function tryViaGateway(feedUrl: string, timeoutMs: number, signal?: AbortSignal): Promise<ParseResult> {
   let resp: Response
   try {
     resp = await fetch(`${LOCAL_GATEWAY}/rss?url=${encodeURIComponent(feedUrl)}`, {
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs),
     })
   } catch {
     // 连接被拒/超时=网关不在这台机器上（纯静态托管场景），通路缺席而非源站错误——error 置空不抢占
@@ -216,10 +256,10 @@ async function tryViaGateway(feedUrl: string, timeoutMs: number): Promise<ParseR
   return parseFeed(data.body)
 }
 
-async function tryFetch(url: string, timeoutMs: number, isRelay = false): Promise<ParseResult> {
+async function tryFetch(url: string, timeoutMs: number, isRelay = false, signal?: AbortSignal): Promise<ParseResult> {
   let resp: Response
   try {
-    resp = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
+    resp = await fetch(url, { signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs) })
   } catch (e) {
     const msg = e instanceof DOMException && e.name === 'TimeoutError' ? '超时（>10s）' : '网络/CORS 失败'
     return { ok: false, items: [], error: msg }

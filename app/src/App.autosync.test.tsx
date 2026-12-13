@@ -20,9 +20,12 @@ describe('打开应用自动同步云端', () => {
 
   it('已配置（端点模式）→ 挂载即拉取，新条目合并进采集库', async () => {
     saveCloudConfig({ mode: 'endpoint', endpoint: 'https://w.example', token: 'tk', accountId: '', databaseId: '' })
+    // fetchedAt 用动态当天：硬编码日期会随真实时钟漂出 collect.load 的 60 天载入窗口
+    // （2026-12-12 实锤：10-12 硬编码在 61 天后出窗，合并进库的条目被窗口过滤致本测试失败）
+    const day = new Date(Date.now() - 3600_000).toISOString()
     const item = (id: string, fp: string) => ({
       cloudId: id, sourceId: 'src', sourceName: '源', url: `https://e.com/${id}`, title: `自动同步标题${id}`,
-      summary: '', fingerprint: fp, publishedAt: null, fetchedAt: '2026-10-12T08:00:00.000Z', stage: 'scored',
+      summary: '', fingerprint: fp, publishedAt: day, fetchedAt: day, stage: 'scored',
       score: { total: 70, source: 1, novelty: 1, relevance: 0.5, utility: 0.3 }, scoreReason: 'r', aiBy: 'rules',
       tags: [], otFlag: null,
     })
