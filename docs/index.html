@@ -6,203 +6,221 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>PWORK · 装在你电脑里的个人工作台</title>
 <meta name="description" content="记下来、加工、成稿、复盘，四步连成一个循环——一个装在你电脑里的个人工作台。数据只属于你：不上传、不注册、断网可用。开源免费，内测中。">
-<!-- intent: 单页产品介绍（2026-10-30 版式升级：吸收 archify 语法——编号章节/统计卡/终端回执/FAQ）。
-     视觉与应用同源：米白底/白卡/墨字/琥珀强调/四步标记色（蓝绿赭琥珀）。
-     区块纪律：全宽背景带交替分区，统一 72px 上下节奏，内容一律 .wrap 居中限宽。
+<!-- intent: 单页产品介绍（2026-12-13 Argus 风格整体重做）。
+     视觉骨架：冷灰底 #eef1f6 / 近黑墨字 / 白卡 hairline 细边，Windows 原生字体栈
+     （Segoe UI Variable），全部居中排版，标题跨视口约 78%，hero 内嵌近全宽产品框。
+     品牌色保留 PWORK 橙（主按钮/链接/章节编号/四步标记）， foundation 是 Argus 的，
+     身份是 PWORK 的。
+     区块纪律：统一 .band 96px 垂直节奏，内容带 .wrap 1180px 居中限宽；
+     hero 用独立 .hero-wrap 1294px 近全宽。
      平台声明只写实测过的：Windows 桌面版与浏览器运行；macOS 为内测首包（标注状态）。
      文案纪律：不用工程词（闭环/条目/任务库/全库），不用内部模块名（回路），界面文字全部说人话。
      数字纪律：页面数字与 CHANGELOG/README 同源（715 测试/80 信源/0.1.28），发版时同步更新。 -->
 <style>
   :root {
-    --bg: #f5f4f1;
+    --bg: #eef1f6;
     --surface: #ffffff;
-    --surface-2: #faf9f7;
-    --line: #e6e4df;
-    --line-strong: #cfcac1;
-    --ink: #211e1a;
-    --ink-soft: #66625a;
-    --ink-faint: #736e66;
+    --line: rgba(11, 18, 32, 0.09);
+    --line-strong: rgba(11, 18, 32, 0.18);
+    --ink: #0a0a0a;
+    --ink-soft: #555a68;
+    --ink-faint: #666a7a;
     --accent: #e8833a;
     --accent-deep: #b0500f;
     --accent-text: #a34e12;
-    --ok: #4d9e6a;
-    --m-input: #3d6e9e;
+    --ok: #2e8f57;
+    --m-input: #3568a0;
     --m-process: #2f7d52;
     --m-output: #a05353;
     --m-review: #e8833a;
-    --term-bg: #211e1a;
-    --term-ink: #d8d4cc;
-    --term-green: #8ec07c;
-    --term-dim: #8a827a;
-    --font: -apple-system, 'PingFang SC', 'MiSans', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', sans-serif;
+    --term-bg: #14171e;
+    --term-line: #2a2f3a;
+    --term-ink: #d6dae2;
+    --term-green: #6fd39a;
+    --term-dim: #8b93a3;
+    --font: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    --font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
     --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'SFMono-Regular', monospace;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font);
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.65;
   }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
   a { color: var(--accent-text); }
+  [id] { scroll-margin-top: 72px; }
+  img { max-width: 100%; }
 
-  .band { padding: 72px 0; }
-  .band-surface {
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .narrow { max-width: 760px; margin-left: auto; margin-right: auto; }
 
-  /* 顶栏 */
+  /* 顶栏：56px 细导航，毛玻璃 */
   .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(238, 241, 246, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
-    background: var(--surface);
-    position: sticky; top: 0; z-index: 10;
   }
   .topbar .wrap {
     display: flex; align-items: center; justify-content: space-between;
-    padding-top: 14px; padding-bottom: 14px;
+    height: 56px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; }
-  .brand .mark {
-    width: 26px; height: 26px; border-radius: 7px;
-    display: block;
-  }
-  .topnav { display: flex; align-items: center; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: 0.01em; color: var(--ink); text-decoration: none; }
+  .brand .mark { width: 24px; height: 24px; border-radius: 6px; display: block; }
+  .topnav { display: flex; align-items: center; gap: 26px; }
   .topnav a.nav-link { font-size: 14px; color: var(--ink-soft); text-decoration: none; }
   .topnav a.nav-link:hover { color: var(--ink); }
   .gh {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 16px; border: 1px solid var(--line-strong); border-radius: 999px;
-    background: var(--surface-2); color: var(--ink);
-    font-size: 14px; font-weight: 600; text-decoration: none;
+    height: 32px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--surface); color: var(--ink);
+    font-size: 13px; font-weight: 600; text-decoration: none;
   }
-  .gh:hover { border-color: var(--ink-faint); background: var(--bg); }
-  .gh svg { width: 16px; height: 16px; fill: currentColor; }
+  .gh:hover { border-color: var(--ink-faint); }
+  .gh svg { width: 15px; height: 15px; fill: currentColor; }
 
-  /* Hero */
-  .hero { padding: 88px 0 56px; }
-  .hero .kicker {
-    color: var(--accent-text); font-weight: 600; letter-spacing: 0.1em; font-size: 14px;
+  /* Hero：全居中，标题跨约 78% 视口，产品框近全宽（Argus 语法） */
+  .hero { padding: 72px 0 0; }
+  .hero-wrap { max-width: 1342px; margin: 0 auto; padding: 0 24px; text-align: center; }
+  .hero-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 16px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: var(--surface);
+    font-size: 13px; font-weight: 600; color: var(--ink-soft);
   }
+  .hero-pill::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
   .hero h1 {
-    margin: 12px 0 16px; font-size: 48px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700;
+    margin: 28px auto 0;
+    max-width: 1130px;
+    font-family: var(--font-display);
+    font-size: clamp(30px, 3.9vw, 52px);
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    font-weight: 600;
   }
   .hero h1 em { font-style: normal; color: var(--accent-deep); }
-  .hero p.lead { margin: 0 0 12px; font-size: 18px; color: var(--ink-soft); max-width: 560px; }
-  .hero p.sub { margin: 0 0 32px; font-size: 15px; color: var(--ink-faint); max-width: 600px; }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .hero-demo { margin: 20px 0 0; }
-  .hero-demo img { width: 100%; max-width: 860px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(33,30,26,.14); display: block; }
-  .hero-demo figcaption { font-size: 13px; color: var(--ink-faint); margin-top: 8px; text-align: center; }
+  .hero .lead {
+    margin: 20px auto 0;
+    max-width: 720px;
+    font-size: clamp(16px, 1.4vw, 20px);
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+  .btn-primary, .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 44px; padding: 0 22px;
+    border-radius: 6px;
+    font-size: 15px; font-weight: 600; text-decoration: none;
+  }
   .btn-primary {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 26px; border-radius: 10px; border: none;
     background: var(--accent-deep); color: #fff;
-    font-size: 16px; font-weight: 600; text-decoration: none;
+    border: 1px solid transparent;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.18);
   }
   .btn-primary:hover { background: var(--accent); }
   .btn-ghost {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 26px; border-radius: 10px;
-    border: 1px solid var(--line-strong); background: var(--surface);
-    color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line-strong);
   }
   .btn-ghost:hover { border-color: var(--ink-faint); }
-  .platforms { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 20px; }
-  .platforms span {
+  .hero-meta { margin-top: 16px; font-size: 13px; color: var(--ink-faint); }
+  .hero-meta .v { font-family: var(--mono); }
+  .osbadges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+  .osbadge {
     display: inline-flex; align-items: center; gap: 7px;
-    font-size: 13px; color: var(--ink-soft);
+    height: 30px; padding: 0 13px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--ink-soft);
   }
-  .platforms span::before {
-    content: ''; width: 7px; height: 7px; border-radius: 999px;
-    background: var(--ok);
-  }
-
-  /* 数字卡：hero 下方四格（archify 统计卡语法） */
-  .facts {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    padding: 26px 28px; margin-top: 40px;
-  }
-  .fact { text-align: center; }
-  .fact .num { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
-  .fact .num small { font-size: 16px; font-weight: 600; }
-  .fact .lab { font-size: 13px; color: var(--ink-faint); }
-
-  /* 首屏产品截图 */
-  .shot {
-    margin: 0;
+  .osbadge svg { width: 14px; height: 14px; fill: var(--ink-soft); }
+  /* 产品框：近全宽（Argus desk 语法），第一屏主体 */
+  .desk {
+    margin: 52px auto 0;
     border: 1px solid var(--line-strong);
-    border-radius: 14px;
-    padding: 8px;
+    border-radius: 18px;
     background: var(--surface);
-    box-shadow: 0 12px 40px rgba(33, 30, 26, 0.12);
+    box-shadow: 0 32px 80px rgba(15, 23, 42, 0.16);
+    overflow: hidden;
   }
-  .shot img { display: block; width: 100%; height: auto; border-radius: 8px; }
-  .shot .cap { text-align: center; font-size: 13px; color: var(--ink-faint); padding: 10px 0 4px; }
+  .desk img { display: block; width: 100%; height: auto; }
+  .desk figcaption { padding: 12px 20px 14px; font-size: 13px; color: var(--ink-faint); border-top: 1px solid var(--line); }
 
-  /* 区块标题组：编号大字（archify 语法） */
-  .sec-head { margin-bottom: 32px; display: flex; gap: 20px; align-items: flex-start; }
+  /* 统计带：hero 之后四格大数字 */
+  .stats { padding: 40px 0 8px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .stat { text-align: center; padding: 18px 12px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat .num { font-family: var(--font-display); font-size: 38px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+  .stat .num small { font-size: 17px; font-weight: 600; }
+  .stat .lab { margin-top: 4px; font-size: 13.5px; color: var(--ink-faint); }
+
+  /* 引言带：hero 之下的两段定位文字 */
+  .intro { padding: 44px 0 8px; }
+  .intro p { margin: 0 auto 14px; max-width: 760px; text-align: center; font-size: 16px; color: var(--ink-soft); }
+
+  /* 分区：统一垂直节奏 + 居中章节头 */
+  .band { padding: 96px 0; }
+  .sec-head { text-align: center; margin-bottom: 48px; }
   .sec-head .no {
-    font-family: var(--mono); font-size: 14px; font-weight: 700;
-    color: var(--accent-text); border: 1px solid var(--line-strong); border-radius: 8px;
-    padding: 4px 10px; margin-top: 6px; white-space: nowrap;
+    display: inline-block;
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    color: var(--accent-text);
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    padding: 4px 14px;
   }
-  .sec-head .kicker { color: var(--accent-text); font-weight: 600; font-size: 13px; letter-spacing: 0.1em; }
-  .sec-head h2 { margin: 6px 0 8px; font-size: 30px; letter-spacing: -0.01em; }
-  .sec-head h2 .q::before { content: '？'; }
-  .sec-head p { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 640px; }
-  @media (max-width: 640px) { .sec-head { flex-direction: column; gap: 8px; } }
+  .sec-head h2 {
+    margin: 18px auto 0; max-width: 760px;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 2.9vw, 40px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .sec-head p { margin: 14px auto 0; max-width: 704px; color: var(--ink-soft); font-size: 16px; }
+
+  /* 白卡（Argus hairline 卡） */
+  .cards { display: grid; gap: 16px; }
+  .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+  .cards.c4 { grid-template-columns: repeat(4, 1fr); }
+  .cards.c6 { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .card b { display: block; font-size: 16.5px; font-weight: 600; margin-bottom: 8px; }
+  .card p { margin: 0; font-size: 14.5px; line-height: 1.75; color: var(--ink-soft); }
+  .card a { font-size: 14px; font-weight: 600; }
 
   /* 四步带 */
-  .mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .mod {
-    display: flex; flex-direction: column; gap: 8px;
-    background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
-    padding: 20px;
-  }
-  .mod .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .mod .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
   .mod .tag::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--mc); }
-  .mod b { font-size: 17px; }
-  .mod span { font-size: 14px; color: var(--ink-soft); }
-  .loop-back { margin-top: 20px; text-align: center; font-size: 13px; color: var(--ink-faint); }
+  .mod b { margin-top: 2px; font-size: 17px; }
+  .loop-back { margin: 28px auto 0; max-width: 760px; text-align: center; font-size: 14px; color: var(--ink-faint); }
   .loop-back b { color: var(--accent-text); }
 
-  /* 三条原则带 */
-  .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .trust .card {
-    display: flex; flex-direction: column; gap: 8px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    padding: 22px;
-  }
-  .trust b { font-size: 16px; }
-  .trust p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  /* 设计理念：P 字标 */
+  .design-mark { margin: 0 auto 28px; text-align: center; }
+  .design-mark img { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 24px rgba(232, 131, 58, 0.28); }
 
-  /* 获取方式带 */
-  .get { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .get .card {
-    display: flex; flex-direction: column; gap: 8px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    padding: 22px;
-  }
-  .get b { font-size: 16px; }
-  .get p { margin: 0; font-size: 14px; color: var(--ink-soft); flex: 1; }
-  .get a { font-size: 14px; font-weight: 600; }
-
-  /* 终端回执（工程可信证据，archify 语法）：真实 CI 输出样式 */
+  /* 终端回执（工程可信证据）：真实 CI 输出样式 */
   .term {
-    background: var(--term-bg); border-radius: 12px; overflow: hidden;
-    border: 1px solid #3a352e;
-    box-shadow: 0 12px 40px rgba(33, 30, 26, 0.18);
+    background: var(--term-bg); border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--term-line);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
   }
-  .term .bar {
-    display: flex; align-items: center; gap: 7px;
-    padding: 11px 16px; border-bottom: 1px solid #3a352e;
-  }
-  .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #4a443c; }
+  .term .bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--term-line); }
+  .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3d4450; }
   .term .bar .ttl { margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--term-dim); }
   .term pre {
     margin: 0; padding: 20px 24px;
@@ -212,71 +230,29 @@
   .term pre .g { color: var(--term-green); }
   .term pre .d { color: var(--term-dim); }
   .term pre .a { color: var(--accent); }
-  .term .foot {
-    display: flex; gap: 18px; padding: 10px 24px 16px;
-    font-family: var(--mono); font-size: 12px; color: var(--term-dim);
+  .term .foot { display: flex; gap: 18px; padding: 10px 24px 16px; font-family: var(--mono); font-size: 12px; color: var(--term-dim); }
+
+  /* 性能对比 */
+  .perf-table { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+  .perf-row {
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 14.5px;
   }
-
-  /* FAQ（产品事实问答） */
-  .faq { max-width: 760px; }
-  .faq details {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px 22px; margin-bottom: 12px;
+  .perf-row.perf-head {
+    font-weight: 600; color: var(--ink-faint);
+    background: none; border: none;
+    padding-bottom: 2px; font-size: 13px;
   }
-  .faq details[open] { border-color: var(--line-strong); }
-  .faq summary {
-    cursor: pointer; font-weight: 600; font-size: 15.5px; list-style: none;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: '+'; font-family: var(--mono); color: var(--accent-text); font-size: 18px; }
-  .faq details[open] summary::after { content: '–'; }
-  .faq details p { margin: 10px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+  .perf-row .good { color: var(--accent-text); font-weight: 700; }
+  .perf-note { font-size: 13.5px; color: var(--ink-soft); margin-top: 16px; text-align: center; }
 
-  /* CTA 收尾 */
-  .endcta { text-align: center; padding: 88px 0; }
-  .endcta h2 { font-size: 34px; letter-spacing: -0.01em; margin: 0 0 10px; }
-  .endcta p { color: var(--ink-soft); margin: 0 0 28px; font-size: 16px; }
-  .endcta .cta-row { justify-content: center; }
-
-  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--ink-faint); font-size: 13px; background: var(--surface); }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
-  .support-codes { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; margin: 24px 0 16px; }
-  .support-slot { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); }
-  .support-slot img { width: 260px; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line-strong); background: #fff; }
-  .qr-placeholder {
-    width: 170px; height: 170px; border: 2px dashed var(--line-strong); border-radius: 16px;
-    display: flex; align-items: center; justify-content: center; text-align: center;
-    color: var(--ink-faint); font-size: 13px; line-height: 1.7; background: var(--surface);
-  }
-  .support-note { text-align: center; font-size: 13px; color: var(--ink-faint); margin-top: 4px; }
-
-  /* 系统徽章行：与分享图同款三徽章（Windows/macOS/Android） */
-  .osbadges { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 20px; }
-  .osbadge {
-    display: inline-flex; align-items: center; gap: 7px;
-    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px;
-    padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--ink);
-  }
-  .osbadge svg { width: 15px; height: 15px; fill: var(--ink); }
-
-  /* 下载卡「为你推荐」高亮：按访客系统动态标记（JS 加 rec 类） */
-  .get .card { position: relative; }
-  .get .card.rec { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgba(232, 131, 58, 0.14); }
-  .rec-tip {
-    position: absolute; top: -12px; right: 16px;
-    background: var(--accent-deep); color: #fff; border-radius: 999px;
-    font-size: 12px; font-weight: 600; padding: 3px 12px; white-space: nowrap;
-  }
-
-  /* 设计理念（2026-11-10 新增）：P 字标的三层含义——耳机/援手/Partner */
-  .design-mark { margin: 0 auto 6px; text-align: center; }
-  .design-mark img { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 24px rgba(232, 131, 58, 0.28); }
-  .design-mark + .trust { margin-top: 18px; }
-
-  /* 版本更新日志（软件外面区块；应用侧栏公告卡「前往」落点 #changelog，2026-11-09） */
-  .changelog { margin: 28px 0 0; display: grid; gap: 14px; }
-  .cl-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  /* 版本更新日志（应用侧栏公告卡「前往」落点 #changelog，2026-11-09） */
+  .changelog { margin: 40px auto 0; max-width: 860px; display: grid; gap: 14px; }
+  .cl-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; }
   .cl-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
   .cl-head .v { font-family: var(--mono); font-weight: 700; color: var(--ink); font-size: 16px; }
   .cl-head .t { color: var(--ink-faint); font-size: 13px; }
@@ -284,48 +260,44 @@
   .cl-item li::marker { color: var(--accent); }
   .cl-item b { color: var(--ink); font-weight: 600; }
 
-  /* 微信群二维码（反馈区卡片内） */
-  .qr-in-card { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-  .qr-in-card img { width: 108px; height: 108px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; display: block; }
-  .qr-in-card span { font-size: 13px; color: var(--ink-faint); }
+  /* 赞助 */
+  .support-codes { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .support-slot { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); }
+  .support-slot img { width: 240px; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line-strong); background: #fff; }
+  .support-note { text-align: center; font-size: 13.5px; color: var(--ink-faint); margin-top: 20px; }
+
+  /* 收尾 CTA */
+  .endcta { text-align: center; padding: 104px 0; }
+  .endcta h2 {
+    margin: 0 auto; max-width: 760px;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 2.9vw, 40px);
+    letter-spacing: -0.02em; font-weight: 600; line-height: 1.2;
+  }
+  .endcta p { color: var(--ink-soft); margin: 16px auto 0; max-width: 640px; font-size: 16px; }
+  .endcta .btn-row { margin-top: 32px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--ink-faint); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 
   @media (max-width: 900px) {
-    .mods { grid-template-columns: repeat(2, 1fr); }
-    .trust, .get { grid-template-columns: 1fr; }
-    .facts { grid-template-columns: repeat(2, 1fr); row-gap: 24px; }
-    .hero h1 { font-size: 34px; }
-    .hero { padding: 56px 0 40px; }
-    .band { padding: 56px 0; }
+    .band { padding: 64px 0; }
+    .hero { padding: 48px 0 0; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat + .stat { border-left: none; }
+    .stat:nth-child(even) { border-left: 1px solid var(--line); }
+    .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .cards.c3, .cards.c4, .cards.c6 { grid-template-columns: 1fr 1fr; }
     .topnav .nav-link { display: none; }
+    .desk { margin-top: 36px; border-radius: 12px; }
   }
   @media (max-width: 560px) {
-    .mods { grid-template-columns: 1fr; }
-  }
-
-  /* 性能对比表（性能批收官的对外展示，2026-12-09） */
-  .perf-table { margin-top: 24px; display: flex; flex-direction: column; gap: 8px; }
-  .perf-row {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    font-size: 14px;
-  }
-  .perf-row.perf-head {
-    font-weight: 700;
-    color: var(--ink-soft);
-    background: none;
-    border: none;
-    padding-bottom: 4px;
-    font-size: 13px;
-  }
-  .perf-row .good { color: #a34e12; font-weight: 700; }
-  .perf-note { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
-  @media (max-width: 760px) {
-    .perf-row { grid-template-columns: 1fr; gap: 4px; }
+    .cards.c3, .cards.c4, .cards.c6 { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .stat { border-left: none !important; }
+    .stat:nth-child(n+2) { border-top: 1px solid var(--line); }
+    .btn-row .btn-primary, .btn-row .btn-ghost { width: 100%; }
+    .desk figcaption { text-align: left; }
   }
 </style>
 </head>
@@ -333,14 +305,14 @@
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#"><img class="mark" src="favicon.svg" alt="PWORK" width="26" height="26"><span>PWORK</span></a>
+    <a class="brand" href="#"><img class="mark" src="favicon.svg" alt="PWORK" width="24" height="24"><span>PWORK</span></a>
     <div class="topnav">
       <a class="nav-link" href="#design">设计</a>
       <a class="nav-link" href="#loop">功能</a>
       <a class="nav-link" href="#trust">原则</a>
       <a class="nav-link" href="#proof">可信</a>
+      <a class="nav-link" href="#perf">性能</a>
       <a class="nav-link" href="#download">下载</a>
-      <a class="nav-link" href="#faq">常见问题</a>
       <a class="gh" href="https://github.com/LoganLink0/pwork" target="_blank" rel="noreferrer noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
         GitHub 开源
@@ -350,50 +322,62 @@
 </header>
 
 <main>
-  <div class="wrap">
-    <div class="hero">
-      <div class="kicker">开源免费 · 内测中</div>
-      <h1>一个装在你电脑里的<br>个人工作台，数据<em>只属于你</em></h1>
+  <!-- Hero：居中大标题 + 近全宽产品框 -->
+  <section class="hero">
+    <div class="hero-wrap">
+      <div class="hero-pill">开源免费 · 内测中</div>
+      <h1>一个装在你电脑里的个人工作台，数据<em>只属于你</em></h1>
       <p class="lead">记下来、加工、成稿、复盘，四步连成一个循环——全部在你自己的电脑上运行：不上传、不注册、断网也能用。</p>
-      <p class="sub">随手速记、订阅网站更新、每天一份信息日报、一次搜索找出所有内容、一键生成周报和 PPT、复盘后的行动项自动进待办。该有的都有，多余的一样没有。</p>
-      <p class="sub">为每天要写东西、要读东西、要交东西的人做的——写作者、研究者、自由职业者，或者任何不想把笔记交给别人服务器的人。</p>
-    <div class="cta-row">
-      <a class="btn-primary" id="cta-main" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.28_x64-setup.exe" target="_blank" rel="noreferrer noopener">下载 Windows 版</a>
-      <a class="btn-ghost" href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">在线体验演示版</a>
-      <a class="btn-ghost" href="https://github.com/LoganLink0/pwork" target="_blank" rel="noreferrer noopener">查看源码</a>
-    </div>
+      <div class="btn-row">
+        <a class="btn-primary" id="cta-main" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.28_x64-setup.exe" target="_blank" rel="noreferrer noopener">下载 Windows 版</a>
+        <a class="btn-ghost" href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">在线体验演示版</a>
+        <a class="btn-ghost" href="https://github.com/LoganLink0/pwork" target="_blank" rel="noreferrer noopener">查看源码</a>
+      </div>
+      <div class="hero-meta"><span class="v">v0.1.28</span> · 发布于 2026-12-09 · Windows 与 macOS 安装包免费下载</div>
       <div class="osbadges">
         <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>Windows 10/11</span>
         <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.702"/></svg>macOS（Apple Silicon）</span>
         <span class="osbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.8405 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>Android / iPhone 网页版</span>
-        <span class="osbadge">断网也能用</span>      </div>
-      <div class="facts">
-        <div class="fact"><div class="num">715</div><div class="lab">项自动化测试，全部通过</div></div>
-        <div class="fact"><div class="num">2<small> 个平台</small></div><div class="lab">Windows 与 macOS 安装包</div></div>
-        <div class="fact"><div class="num">80</div><div class="lab">挑好就能用的信息源</div></div>
-        <div class="fact"><div class="num">0<small> 元</small></div><div class="lab">软件免费，云端可选免费档</div></div>
+        <span class="osbadge">断网也能用</span>
       </div>
-      <figure class="shot">
+      <figure class="desk">
         <img src="assets/app-home.png" alt="PWORK 首次打开时的五步上手引导界面：左侧是当前步骤的说明，右侧是四个功能模块的演示视频" width="1584" height="893">
-        <figcaption class="cap">第一次打开自动进入 5 步上手引导——左边讲清楚这是什么，右边直接演示怎么用</figcaption>
+        <figcaption>第一次打开自动进入 5 步上手引导——左边讲清楚这是什么，右边直接演示怎么用</figcaption>
       </figure>
     </div>
-  </div>
+  </section>
+
+  <!-- 统计带 -->
+  <section class="stats">
+    <div class="wrap">
+      <div class="stats-grid">
+        <div class="stat"><div class="num">715</div><div class="lab">项自动化测试，全部通过</div></div>
+        <div class="stat"><div class="num">2<small> 个平台</small></div><div class="lab">Windows 与 macOS 安装包</div></div>
+        <div class="stat"><div class="num">80</div><div class="lab">挑好就能用的信息源</div></div>
+        <div class="stat"><div class="num">0<small> 元</small></div><div class="lab">软件免费，云端可选免费档</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 引言带 -->
+  <section class="intro">
+    <div class="wrap">
+      <p>随手速记、订阅网站更新、每天一份信息日报、一次搜索找出所有内容、一键生成周报和 PPT、复盘后的行动项自动进待办。该有的都有，多余的一样没有。</p>
+      <p>为每天要写东西、要读东西、要交东西的人做的——写作者、研究者、自由职业者，或者任何不想把笔记交给别人服务器的人。</p>
+    </div>
+  </section>
 
   <section class="band" id="design">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">00</div>
-        <div>
-          <div class="kicker">设计理念</div>
-          <h2>为什么是字母 P？因为它同时是三样东西</h2>
-          <p>很多人问那个橙色的圆标是什么意思。答案很简单：它是一只耳机，一只伸出的手，也是 Partner 的首字母——这三件事，就是 PWORK 的全部设计哲学。</p>
-        </div>
+        <div class="no">00 · 设计理念</div>
+        <h2>为什么是字母 P？因为它同时是三样东西</h2>
+        <p>很多人问那个橙色的圆标是什么意思。答案很简单：它是一只耳机，一只伸出的手，也是 Partner 的首字母——这三件事，就是 PWORK 的全部设计哲学。</p>
       </div>
       <figure class="design-mark">
         <img src="assets/logo-512.png" alt="PWORK 的 P 字圆标：橙色圆形里一个白色 P 字，字形同时像一只耳机和一只摊开的手" width="150" height="150">
       </figure>
-      <div class="trust">
+      <div class="cards c3">
         <div class="card">
           <b>它是一只耳机</b>
           <p>PWORK 学会的第一件事是「听」：戴上它，你随手速记的、订阅抓来的、开会时说的，它都默默收好、整理成档。但它只在你自己的电脑里听——你的话，不出门。</p>
@@ -411,36 +395,33 @@
     </div>
   </section>
 
-  <section class="band band-surface" id="loop">
+  <section class="band" id="loop">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">01</div>
-        <div>
-          <div class="kicker">四个部分，一个循环</div>
-          <h2>每一轮工作，自动变成下一轮的起点</h2>
-          <p>复盘列出的行动项自动进待办，做完打勾就算完成——这一轮做出来的东西，自动变成下一轮的素材。</p>
-        </div>
+        <div class="no">01 · 功能</div>
+        <h2>四个部分，一个循环</h2>
+        <p>复盘列出的行动项自动进待办，做完打勾就算完成——这一轮做出来的东西，自动变成下一轮的素材。</p>
       </div>
-      <div class="mods">
-        <div class="mod" style="--mc: var(--m-input)">
+      <div class="cards c4">
+        <div class="card mod" style="--mc: var(--m-input)">
           <span class="tag">第一步</span>
           <b>记下来</b>
-          <span>速记窗口随时唤起，想到什么写什么；任何应用里复制文字一键存为速记，粘贴视频链接自动解析入库；从 80 个亲测可用的信源里挑想要的，也能直接订阅 B站 UP 主，每天自动收成一份信息日报。</span>
+          <p>速记窗口随时唤起，想到什么写什么；任何应用里复制文字一键存为速记，粘贴视频链接自动解析入库；从 80 个亲测可用的信源里挑想要的，也能直接订阅 B站 UP 主，每天自动收成一份信息日报。</p>
         </div>
-        <div class="mod" style="--mc: var(--m-process)">
+        <div class="card mod" style="--mc: var(--m-process)">
           <span class="tag">第二步</span>
           <b>加工</b>
-          <span>按 Ctrl K 一次搜出所有内容；文章点开就是全文，不再是干巴巴的摘要，划一段直接存进速记；读过的投一票，筛选越来越合你的口味；配上 AI 还能对整个库提问，回答带出处。任务完成与到期提醒都有通知留痕，顶栏铃铛随时回看。</span>
+          <p>按 Ctrl K 一次搜出所有内容；文章点开就是全文，不再是干巴巴的摘要，划一段直接存进速记；读过的投一票，筛选越来越合你的口味；配上 AI 还能对整个库提问，回答带出处。任务完成与到期提醒都有通知留痕，顶栏铃铛随时回看。</p>
         </div>
-        <div class="mod" style="--mc: var(--m-output)">
+        <div class="card mod" style="--mc: var(--m-output)">
           <span class="tag">第三步</span>
           <b>成稿</b>
-          <span>周报月报一键生成，可下载、可导出 PPT、还能转成朗读音频；一堆材料也能直接变成能编辑的 PPT。</span>
+          <p>周报月报一键生成，可下载、可导出 PPT、还能转成朗读音频；一堆材料也能直接变成能编辑的 PPT。</p>
         </div>
-        <div class="mod" style="--mc: var(--m-review)">
+        <div class="card mod" style="--mc: var(--m-review)">
           <span class="tag">第四步</span>
           <b>复盘</b>
-          <span>3 分钟做完一次复盘，行动项自动进待办；做完打勾，下次复盘自动接着这一轮继续。</span>
+          <p>3 分钟做完一次复盘，行动项自动进待办；做完打勾，下次复盘自动接着这一轮继续。</p>
         </div>
       </div>
       <p class="loop-back">复盘的行动项自动进待办 → 做完的成果又变成下一轮的素材——<b>这个循环是自动的</b></p>
@@ -450,14 +431,11 @@
   <section class="band" id="trust">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">02</div>
-        <div>
-          <div class="kicker">三条原则</div>
-          <h2>先说清楚什么不做，再说能做什么</h2>
-          <p>下面三条是 PWORK 的底线：数据怎么存、AI 怎么接、云端怎么选。每一条都能在软件里自己核对。</p>
-        </div>
+        <div class="no">02 · 原则</div>
+        <h2>先说清楚什么不做，再说能做什么</h2>
+        <p>下面三条是 PWORK 的底线：数据怎么存、AI 怎么接、云端怎么选。每一条都能在软件里自己核对。</p>
       </div>
-      <div class="trust">
+      <div class="cards c3">
         <div class="card">
           <b>数据不出你的电脑</b>
           <p>全部数据都存在你自己的电脑里，随时可以打包搬到新电脑，也可以导出成一份能直接阅读的文件夹。没有账号，也没有「同步到我们服务器」这种事——因为根本没有我们的服务器。</p>
@@ -474,15 +452,12 @@
     </div>
   </section>
 
-  <section class="band band-surface" id="proof">
+  <section class="band" id="proof">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">03</div>
-        <div>
-          <div class="kicker">说到做到，有据可查</div>
-          <h2>上面说的每一条，都有可以核对的东西</h2>
-          <p>下面是这段介绍对应的真实核对结果：五百多项自动化测试在每一次代码改动后全部重跑，发布包的校验值公开可查。数据在你电脑上，所以这些证明也必须经得起你自己核对。</p>
-        </div>
+        <div class="no">03 · 可信</div>
+        <h2>说到做到，有据可查</h2>
+        <p>下面是这段介绍对应的真实核对结果：五百多项自动化测试在每一次代码改动后全部重跑，发布包的校验值公开可查。数据在你电脑上，所以这些证明也必须经得起你自己核对。</p>
       </div>
       <div class="term">
         <div class="bar"><i></i><i></i><i></i><span class="ttl">pwork — 测试与发布验证记录</span></div>
@@ -499,14 +474,12 @@ $ <span class="d">数据去向</span>
     </div>
   </section>
 
-  <section class="band band-surface" id="perf">
+  <section class="band" id="perf">
     <div class="wrap">
       <div class="sec-head">
-        <div>
-          <div class="kicker">性能</div>
-          <h2>不只是功能齐全——快，且可量化</h2>
-          <p>5 万条数据灌库实测（2026-12-09，量测脚本随仓库开源），关键路径全部走数据库索引与全文索引，而非全表拉取后在应用层过滤。</p>
-        </div>
+        <div class="no">04 · 性能</div>
+        <h2>快，且可量化</h2>
+        <p>5 万条数据灌库实测（2026-12-09，量测脚本随仓库开源），关键路径全部走数据库索引与全文索引，而非全表拉取后在应用层过滤。</p>
       </div>
       <div class="perf-table" role="table" aria-label="关键路径性能对比">
         <div class="perf-row perf-head" role="row">
@@ -537,14 +510,11 @@ $ <span class="d">数据去向</span>
   <section class="band" id="ops">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">04</div>
-        <div>
-          <div class="kicker">软件外面</div>
-          <h2>免费开源，不该等于没人管</h2>
-          <p>很多人对开源软件的担心是：作者扔下一个链接就消失了。PWORK 不这样经营——下载、更新、提问、看记录，每一步都有人在维护。</p>
-        </div>
+        <div class="no">05 · 软件外面</div>
+        <h2>免费开源，不该等于没人管</h2>
+        <p>很多人对开源软件的担心是：作者扔下一个链接就消失了。PWORK 不这样经营——下载、更新、提问、看记录，每一步都有人在维护。</p>
       </div>
-      <div class="trust">
+      <div class="cards c3">
         <div class="card">
           <b>下载不用翻墙</b>
           <p>安装包放在国内对象存储上，直链下载，不等 GitHub 的龟速；发布页挂着校验值，下载完可以对一遍再装。</p>
@@ -558,8 +528,8 @@ $ <span class="d">数据去向</span>
           <p>Windows 与 macOS 安装包同一时间发布，macOS 的包由云端自动构建，不会让你等「另一个平台的版本还没出」。</p>
         </div>
         <div class="card">
-          <b>大陆看代码也顺畅</b>
-          <p>代码在 Gitee 同步镜像，网络不畅时看源码、提问题都不受影响。</p>
+          <b>源码完全公开</b>
+          <p>全部源码在 GitHub 公开，MIT 许可证，任何人都可以审查每一行代码，也可以自己从源码构建安装包。</p>
         </div>
         <div class="card">
           <b>每一版都有说明</b>
@@ -590,7 +560,7 @@ $ <span class="d">数据去向</span>
             <li>云端同步的手动凭据默认收起（部署与扫码两条主路径自动填好）；工具轮盘设置页拆格位/动作两区</li>
           </ul>
         </div>
-        <div class="card">
+        <div class="cl-item">
           <b>缺陷直达</b>
           <p>能复现的缺陷直接开 issue（选「bug 报告」模板），写上系统版本和复现步骤；错误日志导出文件可以直接拖进 issue。</p>
           <a href="https://github.com/LoganLink0/pwork/issues/new/choose" target="_blank" rel="noreferrer noopener">开 issue →</a>
@@ -602,16 +572,13 @@ $ <span class="d">数据去向</span>
   <section class="band" id="support">
     <div class="wrap">
       <div class="sec-head">
-        <div class="no">08</div>
-        <div>
-          <div class="kicker">自愿赞助</div>
-          <h2>请作者喝杯咖啡</h2>
-          <p>PWORK 永久免费开源。如果它对你的日常有帮助，欢迎扫码赞助——完全自愿，与任何功能无关。</p>
-        </div>
+        <div class="no">06 · 自愿赞助</div>
+        <h2>请作者喝杯咖啡</h2>
+        <p>PWORK 永久免费开源。如果它对你的日常有帮助，欢迎扫码赞助——完全自愿，与任何功能无关。</p>
       </div>
       <div class="support-codes">
         <div class="support-slot">
-          <img src="assets/sponsor-wechat.jpg" alt="微信赞赏码（省下的时间，请我喝杯咖啡吧）" width="260" height="260" loading="lazy">
+          <img src="assets/sponsor-wechat.jpg" alt="微信赞赏码（省下的时间，请我喝杯咖啡吧）" width="240" height="240" loading="lazy">
           <span>微信赞赏码</span>
         </div>
       </div>
@@ -619,11 +586,11 @@ $ <span class="d">数据去向</span>
     </div>
   </section>
 
-  <section class="endcta">
+  <section class="endcta" id="download">
     <div class="wrap">
       <h2>好不好用，装下来试五分钟就知道。</h2>
       <p>电脑上装安装包，手机浏览器打开演示地址添加到主屏——数据从第一秒起就在你自己的设备上。</p>
-      <div class="cta-row">
+      <div class="btn-row">
         <a class="btn-primary js-dl" href="https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/PWORK_0.1.28_x64-setup.exe" target="_blank" rel="noreferrer noopener">免费下载</a>
         <a class="btn-ghost" href="https://pwork.loganlink0.cn/demo/" target="_blank" rel="noreferrer noopener">先看演示</a>
       </div>
@@ -639,8 +606,7 @@ $ <span class="d">数据去向</span>
 </footer>
 
 <script>
-/* 按访客系统做推荐：主按钮换对应下载（macOS 走国内直链 dmg、手机换演示地址），
-   下载区对应卡加「为你推荐」高亮。检测失败（other）不标记，四卡如常自选。 */
+/* 按访客系统换主按钮：macOS 走国内直链 dmg、手机换演示地址。检测失败（other）不动。 */
 (function () {
   var ua = navigator.userAgent
   var COS = 'https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/'
@@ -649,7 +615,6 @@ $ <span class="d">数据去向</span>
     : /Windows/i.test(ua) ? 'windows'
     : /Mac OS X|Macintosh/i.test(ua) ? 'macos'
     : 'other'
-  var labels = { windows: 'Windows', macos: 'macOS', mobile: '手机' }
   var btn = document.getElementById('cta-main')
   if (os === 'macos' && btn) { btn.textContent = '下载 macOS 版'; btn.href = COS + 'PWORK_0.1.28_aarch64.dmg' }
   else if (os === 'mobile' && btn) { btn.textContent = '手机上直接用'; btn.href = DEMO }
@@ -657,14 +622,6 @@ $ <span class="d">数据去向</span>
     if (os === 'macos') { el.textContent = '免费下载 macOS 版'; el.href = COS + 'PWORK_0.1.28_aarch64.dmg' }
     else if (os === 'mobile') { el.textContent = '手机上直接用'; el.href = DEMO }
   })
-  var card = document.getElementById('card-' + os)
-  if (card) {
-    card.classList.add('rec')
-    var tip = document.createElement('span')
-    tip.className = 'rec-tip'
-    tip.textContent = '看起来你在用' + labels[os] + '——推荐这份'
-    card.appendChild(tip)
-  }
 })()
 </script>
 </body>
