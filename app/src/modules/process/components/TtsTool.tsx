@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Select } from '../../../components/ui/Select'
 
 /** 文字转语音：浏览器本地合成（speechSynthesis），离线可用 */
 export function TtsTool() {
@@ -63,12 +64,13 @@ export function TtsTool() {
       />
       <div className="set-row">
         <label style={{ width: 60 }}>音色</label>
-        <select className="input" style={{ flex: 1 }} value={voiceIdx} onChange={(e) => setVoiceIdx(Number(e.target.value))} aria-label="音色">
-          {voices.length === 0 && <option>（系统默认）</option>}
-          {voices.map((v, i) => (
-            <option key={v.name + i} value={i}>{v.name}（{v.lang}）</option>
-          ))}
-        </select>
+        <Select
+          style={{ flex: 1 }}
+          value={String(voiceIdx)}
+          ariaLabel="音色"
+          onChange={(v) => setVoiceIdx(Number(v))}
+          options={voices.length === 0 ? [{ value: '0', label: '（系统默认）' }] : voices.map((v, i) => ({ value: String(i), label: `${v.name}（${v.lang}）` }))}
+        />
       </div>
       <div className="set-row">
         <label style={{ width: 60 }}>语速</label>

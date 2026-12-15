@@ -9,6 +9,8 @@ import { actionStats, closeAction, listInsights, listOpenActions, listReviews, u
 import { setTaskStatus } from '../../../db/tasksRepo'
 import type { ActionItem, ReviewRecord } from '../types/models'
 import { KnowledgeCapsule } from '../components/ui/KnowledgeCapsule'
+import { Select } from '../../../components/ui/Select'
+import { DatePicker } from '../../../components/ui/DatePicker'
 import { Icon } from '../../../components/shell/icons'
 
 /** 行动项三分类的图形标记：颜色走类别色（停=红 / 继续=绿 / 开始=琥珀） */
@@ -149,30 +151,27 @@ export function Dashboard() {
             <h2>最近档案</h2>
             {reviews !== null && reviews.length > 0 && (
               <>
-                <select
+                <Select
                   className="lane-select"
                   value={filterScenario}
-                  onChange={(e) => setFilterScenario(e.target.value)}
-                  aria-label="按场景筛选"
+                  onChange={(v) => setFilterScenario(v)}
+                  ariaLabel="按场景筛选"
                   style={{ flex: 'none', width: 'auto' }}
-                >
-                  <option value="all">全部场景</option>
-                  {Object.entries(SCENARIO_LABEL).map(([k, label]) => (
-                    <option key={k} value={k}>{label}</option>
-                  ))}
-                </select>
-                <select
+                  options={[{ value: 'all', label: '全部场景' }, ...Object.entries(SCENARIO_LABEL).map(([k, label]) => ({ value: k, label }))]}
+                />
+                <Select
                   className="lane-select"
                   value={filterType}
-                  onChange={(e) => setFilterType(e.target.value as typeof filterType)}
-                  aria-label="按类型筛选"
+                  onChange={(v) => setFilterType(v as typeof filterType)}
+                  ariaLabel="按类型筛选"
                   style={{ flex: 'none', width: 'auto' }}
-                >
-                  <option value="all">全部类型</option>
-                  <option value="personal">个人</option>
-                  <option value="team">团队</option>
-                  <option value="org">组织</option>
-                </select>
+                  options={[
+                    { value: 'all', label: '全部类型' },
+                    { value: 'personal', label: '个人' },
+                    { value: 'team', label: '团队' },
+                    { value: 'org', label: '组织' },
+                  ]}
+                />
                 <input
                   className="input"
                   value={searchQ}
@@ -250,13 +249,12 @@ export function Dashboard() {
                           aria-label="编辑行动项内容"
                           onChange={(e) => setActionDraft((d) => ({ ...d, text: e.target.value }))}
                         />
-                        <input
-                          className="input"
+                        <DatePicker
                           style={{ marginBottom: 0, width: 180 }}
-                          type="date"
                           value={actionDraft.due}
-                          aria-label="编辑行动项期限"
-                          onChange={(e) => setActionDraft((d) => ({ ...d, due: e.target.value }))}
+                          placeholder="期限"
+                          ariaLabel="编辑行动项期限"
+                          onChange={(v) => setActionDraft((d) => ({ ...d, due: v }))}
                         />
                         <div className="action-ops">
                           <button className="btn-small" onClick={() => saveAction(a.id)}>

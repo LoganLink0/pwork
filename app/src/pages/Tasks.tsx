@@ -8,6 +8,8 @@ import { resolveLane } from '../engine/taskLane'
 import { scheduleGroups, type ScheduleEntry } from '../engine/taskSchedule'
 import { RECURRENCE_DAYS, RECURRENCE_LABEL, type RecurrenceInterval } from '../db/tasksRepo'
 import { Icon } from '../components/shell/icons'
+import { Select } from '../components/ui/Select'
+import { DatePicker } from '../components/ui/DatePicker'
 import { toast } from '../engine/toast'
 import { confirmDialog } from '../engine/confirm'
 import type { TaskItem, TaskLane, TaskOriginKind } from '../types/models'
@@ -226,28 +228,22 @@ export function Tasks() {
                 onChange={(e) => setEditDraft((s) => ({ ...s, title: e.target.value }))}
                 onKeyDown={(e) => e.key === 'Enter' && void saveEdit(t.id)}
               />
-              <input
-                className="input"
-                type="date"
+              <DatePicker
                 style={{ flex: 'none', width: 150 }}
                 value={editDraft.due}
-                aria-label="任务期限"
+                placeholder="无期限"
+                ariaLabel="任务期限"
                 title="清空日期＝无期限"
-                onChange={(e) => setEditDraft((s) => ({ ...s, due: e.target.value }))}
-                onKeyDown={(e) => e.key === 'Enter' && void saveEdit(t.id)}
+                onChange={(v) => setEditDraft((s) => ({ ...s, due: v }))}
               />
-              <select
+              <Select
                 style={{ flex: 'none' }}
                 value={editDraft.recurrence}
-                aria-label="任务重复间隔"
+                ariaLabel="任务重复间隔"
                 title="重复间隔——完成后自动派生下一期（复盘行动项来源的任务不建议循环）"
-                onChange={(e) => setEditDraft((s) => ({ ...s, recurrence: e.target.value }))}
-              >
-                <option value="">不重复</option>
-                {RECURRENCE_DAYS.map((d) => (
-                  <option key={d} value={d}>{RECURRENCE_LABEL[d]}</option>
-                ))}
-              </select>
+                onChange={(v) => setEditDraft((s) => ({ ...s, recurrence: v }))}
+                options={[{ value: '', label: '不重复' }, ...RECURRENCE_DAYS.map((d) => ({ value: String(d), label: RECURRENCE_LABEL[d] }))]}
+              />
             </div>
             <div className="task-row-meta">
               <button type="button" className="mini-btn" onClick={() => void saveEdit(t.id)}>保存</button>
@@ -340,20 +336,19 @@ export function Tasks() {
               </>
             ) : (
               <>
-                <select
+                <Select
                   className="lane-select"
-                  data-testid="lane-select"
-                  data-lane={lane}
-                  value={lane}
-                  aria-label={`调整分类：${t.title}`}
+                  testId="lane-select"
+                  value={String(lane)}
+                  ariaLabel={`调整分类：${t.title}`}
                   title="调整分类（选定后以手动为准）"
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => void setLane(t.id, Number(e.target.value) as TaskLane)}
-                >
-                  <option value={1}>一类 · 今天必须做</option>
-                  <option value={2}>二类 · 卡住别人的</option>
-                  <option value={3}>三类 · 可以绕开我</option>
-                </select>
+                  onChange={(v) => void setLane(t.id, Number(v) as TaskLane)}
+                  options={[
+                    { value: '1', label: '一类 · 今天必须做' },
+                    { value: '2', label: '二类 · 卡住别人的' },
+                    { value: '3', label: '三类 · 可以绕开我' },
+                  ]}
+                />
                 {/* 处理按钮一行两个；编辑入口=点击卡片任意空白处进入 */}
                 <span className="ops-left" onClick={(e) => e.stopPropagation()}>
                   <button type="button" className="mini-btn" title="期限顺延 7 天" onClick={() => void postpone(t.id, 7)}>
@@ -493,27 +488,22 @@ export function Tasks() {
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           aria-label="新任务标题"
         />
-        <input
-          type="date"
+        <DatePicker
           style={{ flex: 'none', width: 140 }}
           value={draftDue}
-          aria-label="新任务期限（可选）"
+          placeholder="期限"
+          ariaLabel="新任务期限（可选）"
           title="期限（可选）——填了会进按日期视图"
-          onChange={(e) => setDraftDue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void submit()}
+          onChange={(v) => setDraftDue(v)}
         />
-        <select
+        <Select
           style={{ flex: 'none' }}
           value={draftRecurrence}
-          aria-label="新任务重复间隔（可选）"
+          ariaLabel="新任务重复间隔（可选）"
           title="重复间隔（可选）——完成后自动派生下一期，从完成日算起"
-          onChange={(e) => setDraftRecurrence(e.target.value)}
-        >
-          <option value="">不重复</option>
-          {RECURRENCE_DAYS.map((d) => (
-            <option key={d} value={d}>{RECURRENCE_LABEL[d]}</option>
-          ))}
-        </select>
+          onChange={(v) => setDraftRecurrence(v)}
+          options={[{ value: '', label: '不重复' }, ...RECURRENCE_DAYS.map((d) => ({ value: String(d), label: RECURRENCE_LABEL[d] }))]}
+        />
         <span className="qa-hint"><kbd>↵</kbd> 添加</span>
       </div>
 

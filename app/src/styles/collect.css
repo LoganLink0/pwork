@@ -735,15 +735,15 @@
   padding: 0 2px;
   cursor: pointer;
 }
-.lane-select[data-lane='1'] {
+.lane-select .ui-select-trigger[data-value='1'] {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
-.lane-select[data-lane='2'] {
+.lane-select .ui-select-trigger[data-value='2'] {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
-.lane-select[data-lane='3'] {
+.lane-select .ui-select-trigger[data-value='3'] {
   color: var(--cat-insight);
   border-color: color-mix(in srgb, var(--cat-insight) 45%, transparent);
 }

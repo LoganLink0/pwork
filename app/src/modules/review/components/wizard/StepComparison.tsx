@@ -10,6 +10,7 @@ import { DebiasField } from '../ui/DebiasField'
 import { stickyStraight } from '../ui/sticky'
 import { getPack } from '../../content/scenario-packs'
 import { EmotionPicker } from '../scenario/EmotionPicker'
+import { Select } from '../../../../components/ui/Select'
 
 const now = () => new Date().toISOString()
 const emptyGoal = (): GoalItem => ({ text: '', lockedAt: '', source: 'manual' })
@@ -257,42 +258,30 @@ export function StepComparison({ quick, showGaps = true }: { quick: boolean; sho
               key={i}
               style={stickyStraight}
             >
-              <select
-                className="input"
-                aria-label={`差异 ${i + 1} 的目标`}
-                value={gap.goalRef}
-                onChange={(e) =>
+              <Select
+                ariaLabel={`差异 ${i + 1} 的目标`}
+                value={String(gap.goalRef)}
+                onChange={(v) =>
                   setComp((c) => {
                     const gaps = [...c.gaps]
-                    gaps[i] = { ...gap, goalRef: Number(e.target.value) }
+                    gaps[i] = { ...gap, goalRef: Number(v) }
                     return { ...c, gaps }
                   })
                 }
-              >
-                {comp.goals.map((g, gi) => (
-                  <option key={gi} value={gi}>
-                    {goalLabel}：{g.text || '（未填写）'}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="input"
-                aria-label={`差异 ${i + 1} 的结果`}
-                value={gap.resultRef}
-                onChange={(e) =>
+                options={comp.goals.map((g, gi) => ({ value: String(gi), label: `${goalLabel}：${g.text || '（未填写）'}` }))}
+              />
+              <Select
+                ariaLabel={`差异 ${i + 1} 的结果`}
+                value={String(gap.resultRef)}
+                onChange={(v) =>
                   setComp((c) => {
                     const gaps = [...c.gaps]
-                    gaps[i] = { ...gap, resultRef: Number(e.target.value) }
+                    gaps[i] = { ...gap, resultRef: Number(v) }
                     return { ...c, gaps }
                   })
                 }
-              >
-                {comp.results.map((r, ri) => (
-                  <option key={ri} value={ri}>
-                    {resultLabel}：{r.text || '（未填写）'}
-                  </option>
-                ))}
-              </select>
+                options={comp.results.map((r, ri) => ({ value: String(ri), label: `${resultLabel}：${r.text || '（未填写）'}` }))}
+              />
               <div className="seg" role="radiogroup" aria-label={`差异 ${i + 1} 的标注`}>
                 {(Object.keys(DELTA_LABEL) as Delta[]).map((d) => (
                   <button

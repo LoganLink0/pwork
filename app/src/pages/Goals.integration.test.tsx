@@ -20,10 +20,11 @@ describe('目标模块', () => {
     await g.load()
     await gotoGoals(user)
 
-    // 创建时就填期限（不再依赖行内小日期框——那个框已删）
+    // 创建时就填期限（自绘日期选择：点开用「今天」快捷）
     await user.type(screen.getByLabelText('新目标'), '带期限的目标')
-    await user.type(screen.getByLabelText('新目标期限（可选）'), todayLocal())
-    await user.keyboard('{Enter}')
+    await user.click(screen.getByLabelText('新目标期限（可选）'))
+    await user.click(screen.getByRole('button', { name: '今天' }))
+    await user.type(screen.getByLabelText('新目标'), '{Enter}')
     await waitFor(() => {
       const stored = useGoals.getState().goals.find((x) => x.title === '带期限的目标')
       expect(stored?.due).toBe(todayLocal())
@@ -37,8 +38,13 @@ describe('目标模块', () => {
     await user.clear(titleInput)
     await user.type(titleInput, '改名并延期的目标')
     const dueInput = within(editRow).getByLabelText('目标期限')
-    await user.clear(dueInput)
-    await user.type(dueInput, todayLocal(new Date(Date.now() + 3 * 86_400_000)))
+    // 自绘日期选择：点开弹层，翻到目标月点具体日期格（今天+3）
+    await user.click(dueInput)
+    const t3 = new Date(Date.now() + 3 * 86_400_000)
+    if (t3.getMonth() !== new Date().getMonth()) {
+      await user.click(screen.getByRole('button', { name: '下一月' }))
+    }
+    await user.click(screen.getByRole('button', { name: String(t3.getDate()) }))
     await user.click(within(editRow).getByRole('button', { name: '保存' }))
 
     await waitFor(() => {

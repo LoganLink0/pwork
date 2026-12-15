@@ -7,6 +7,7 @@ import { KnowledgeCapsule } from '../ui/KnowledgeCapsule'
 import { DebiasField } from '../ui/DebiasField'
 import { stickyStraight } from '../ui/sticky'
 import { ConfidenceMeter } from '../ui/ConfidenceMeter'
+import { DatePicker } from '../../../../components/ui/DatePicker'
 
 const emptyAction = (): ActionDraft => ({ kind: 'start', text: '', confidence: 1 })
 
@@ -91,12 +92,11 @@ export function StepProject({ quick }: { quick: boolean }) {
                 aria-label={WIZARD.ownerLabel}
                 onChange={(e) => updateAction(i, { owner: e.target.value })}
               />
-              <input
-                className="input"
-                type="date"
+              <DatePicker
                 value={a.due ?? ''}
-                aria-label={WIZARD.dueLabel}
-                onChange={(e) => updateAction(i, { due: e.target.value })}
+                placeholder="期限"
+                ariaLabel={WIZARD.dueLabel}
+                onChange={(v) => updateAction(i, { due: v })}
               />
             </div>
           )}

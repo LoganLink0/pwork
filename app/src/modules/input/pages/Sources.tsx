@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useCollect } from '../../../store/collect'
 import { Icon } from '../../../components/shell/icons'
+import { Select } from '../../../components/ui/Select'
 import { DOMAINS, TIER_LABEL, TIER_WEIGHT, SOURCE_CATALOG } from '../../../content/collect'
 import { SourceCatalog } from '../components/SourceCatalog'
 import type { SourceInput } from '../../../db/collect'
@@ -298,10 +299,15 @@ export function Sources() {
               <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
             <label>类型
-              <select value={form.kind ?? 'rss'} onChange={(e) => setForm({ ...form, kind: e.target.value as 'rss' | 'ytdlp' })}>
-                <option value="rss">RSS / Atom（含 RSSHub 等桥接地址）</option>
-                {desktop && <option value="ytdlp">yt-dlp 平台投稿清单（B站 UP 主 / YouTube 频道）</option>}
-              </select>
+              <Select
+                value={form.kind ?? 'rss'}
+                ariaLabel="类型"
+                onChange={(v) => setForm({ ...form, kind: v as 'rss' | 'ytdlp' })}
+                options={[
+                  { value: 'rss', label: 'RSS / Atom（含 RSSHub 等桥接地址）' },
+                  ...(desktop ? [{ value: 'ytdlp', label: 'yt-dlp 平台投稿清单（B站 UP 主 / YouTube 频道）' }] : []),
+                ]}
+              />
               {desktop && form.kind === 'ytdlp' && (
                 <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
                   {ytdlpVer
@@ -379,22 +385,27 @@ export function Sources() {
               )}
             </label>
             <label>主题域
-              <select value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })}>
-                {DOMAINS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
-              </select>
+              <Select
+                value={form.domain}
+                ariaLabel="主题域"
+                onChange={(v) => setForm({ ...form, domain: v })}
+                options={DOMAINS.map((d) => ({ value: d.key, label: d.label }))}
+              />
             </label>
             <label>分级
-              <select
+              <Select
                 value={String(form.tier)}
-                onChange={(e) => {
-                  const t = Number(e.target.value) as 1 | 1.5 | 2
+                ariaLabel="分级"
+                onChange={(v) => {
+                  const t = Number(v) as 1 | 1.5 | 2
                   setForm({ ...form, tier: t, weight: TIER_WEIGHT[t] })
                 }}
-              >
-                <option value="1">T1</option>
-                <option value="1.5">T1.5</option>
-                <option value="2">T2</option>
-              </select>
+                options={[
+                  { value: '1', label: 'T1' },
+                  { value: '1.5', label: 'T1.5' },
+                  { value: '2', label: 'T2' },
+                ]}
+              />
               <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>投票攒够 8 条后由你的投票自动调整</span>
             </label>
             <label>屏蔽词

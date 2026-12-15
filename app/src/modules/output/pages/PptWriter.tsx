@@ -14,6 +14,7 @@ import {
 import { downloadFile } from '../../../db/repo'
 import { chatCompletionCached } from '../../../engine/aiCached'
 import { confirmDialog } from '../../../engine/confirm'
+import { Select } from '../../../components/ui/Select'
 import { llmConfigured } from '../../review/engine/coach'
 
 const coachReady = llmConfigured
@@ -345,16 +346,13 @@ export function PptWriter() {
                 <div key={i} className="set-row" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 'var(--sp-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-md)', padding: 'var(--sp-3)' }}>
                   <div style={{ display: 'flex', gap: 'var(--sp-2)', width: '100%', alignItems: 'center' }}>
                     <span className="val tnum" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>P{i + 1}</span>
-                    <select
+                    <Select
                       className="lane-select"
                       value={sl.layout}
-                      aria-label={`第 ${i + 1} 页版式`}
-                      onChange={(e) => updateSlide(i, { layout: e.target.value as WriterSlide['layout'] })}
-                    >
-                      {Object.entries(LAYOUT_LABEL).map(([k, label]) => (
-                        <option key={k} value={k}>{label}</option>
-                      ))}
-                    </select>
+                      ariaLabel={`第 ${i + 1} 页版式`}
+                      onChange={(v) => updateSlide(i, { layout: v as WriterSlide['layout'] })}
+                      options={Object.entries(LAYOUT_LABEL).map(([k, label]) => ({ value: k, label }))}
+                    />
                     <input
                       className="input"
                       style={{ flex: 1 }}

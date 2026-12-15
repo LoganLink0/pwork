@@ -36,8 +36,9 @@ describe('待办状态机（W3/W5）', () => {
     const lane3 = laneSection(/三类 · 可以绕开我/)
     expect(lane3.getByText('集成测试任务')).toBeInTheDocument()
 
-    // 下拉改一类
-    await user.selectOptions(screen.getByLabelText('调整分类：集成测试任务'), '1')
+    // 下拉改一类（自绘 Select：点开浮层后点选项）
+    await user.click(screen.getByLabelText('调整分类：集成测试任务'))
+    await user.click(screen.getByRole('option', { name: '一类 · 今天必须做' }))
     await waitFor(() =>
       expect(laneSection(/一类 · 今天必须做/).getByText('集成测试任务')).toBeInTheDocument(),
     )
@@ -145,7 +146,9 @@ describe('待办状态机（W3/W5）', () => {
     const editRow = await screen.findByTestId('task-edit')
     await user.clear(within(editRow).getByLabelText('任务标题'))
     await user.type(within(editRow).getByLabelText('任务标题'), '编辑后标题')
-    await user.type(within(editRow).getByLabelText('任务期限'), todayLocal())
+    // 自绘日期选择：点开弹层，用「今天」快捷设当天
+    await user.click(within(editRow).getByLabelText('任务期限'))
+    await user.click(within(editRow).getByRole('button', { name: '今天' }))
     await user.click(within(editRow).getByRole('button', { name: '保存' }))
 
     await waitFor(() => {

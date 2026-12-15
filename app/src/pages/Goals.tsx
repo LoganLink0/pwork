@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGoals } from '../store/goals'
 import { todayLocal, localDateOf } from '../engine/datetime'
+import { DatePicker } from '../components/ui/DatePicker'
 import type { Goal } from '../types/models'
 
 /**
@@ -93,15 +94,13 @@ export function Goals() {
                 onChange={(e) => setEditDraft((s) => ({ ...s, title: e.target.value }))}
                 onKeyDown={(e) => e.key === 'Enter' && void saveGoalEdit(g.id)}
               />
-              <input
-                className="input"
-                type="date"
+              <DatePicker
                 style={{ flex: 'none', width: 150 }}
                 value={editDraft.due}
-                aria-label="目标期限"
+                placeholder="不定期限"
+                ariaLabel="目标期限"
                 title="清空日期＝不定期限"
-                onChange={(e) => setEditDraft((s) => ({ ...s, due: e.target.value }))}
-                onKeyDown={(e) => e.key === 'Enter' && void saveGoalEdit(g.id)}
+                onChange={(v) => setEditDraft((s) => ({ ...s, due: v }))}
               />
             </div>
             <div className="task-row-meta">
@@ -284,14 +283,13 @@ export function Goals() {
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           aria-label="新目标"
         />
-        <input
-          type="date"
+        <DatePicker
           style={{ flex: 'none', width: 140 }}
           value={draftDue}
-          aria-label="新目标期限（可选）"
+          placeholder="期限"
+          ariaLabel="新目标期限（可选）"
           title="期限（可选）——目标的时间条按它计算"
-          onChange={(e) => setDraftDue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void submit()}
+          onChange={(v) => setDraftDue(v)}
         />
         <span className="qa-hint"><kbd>↵</kbd> 添加</span>
       </div>

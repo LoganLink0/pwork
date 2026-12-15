@@ -8,6 +8,7 @@ import { emptyCld, type CldEdge, type CldGraph, type CldPolarity } from '../../t
 import { Icon } from '../../../../components/shell/icons'
 import { confirmDialog } from '../../../../engine/confirm'
 import { KnowledgeCapsule } from '../ui/KnowledgeCapsule'
+import { Select } from '../../../../components/ui/Select'
 import { CldCanvas } from './CldCanvas'
 
 const EMPTY_EDGES: CldEdge[] = []
@@ -264,35 +265,27 @@ export function CldBuilder() {
             </span>
           </div>
           <div className="list-row" style={{ flexWrap: 'wrap' }}>
-            <select className="input" style={{ flex: '1 1 140px' }} value={edgeFrom} aria-label={CLD.edgeFrom} onChange={(e) => setEdgeFrom(e.target.value)}>
-              <option value="">{CLD.edgeFrom}…</option>
-              {cld.nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
-            <select
-              className="input"
+            <Select
+              style={{ flex: '1 1 140px' }}
+              value={edgeFrom}
+              ariaLabel={CLD.edgeFrom}
+              onChange={(v) => setEdgeFrom(v)}
+              options={[{ value: '', label: `${CLD.edgeFrom}…` }, ...cld.nodes.map((n) => ({ value: n.id, label: n.label }))]}
+            />
+            <Select
               style={{ flex: '0 0 auto', width: 130 }}
               value={polarity}
-              aria-label={CLD.polarityLabel}
-              onChange={(e) => setPolarity(e.target.value as CldPolarity)}
-            >
-              {(Object.keys(CLD.polarity) as CldPolarity[]).map((p) => (
-                <option key={p} value={p}>
-                  {CLD.polarity[p]}
-                </option>
-              ))}
-            </select>
-            <select className="input" style={{ flex: '1 1 140px' }} value={edgeTo} aria-label={CLD.edgeTo} onChange={(e) => setEdgeTo(e.target.value)}>
-              <option value="">{CLD.edgeTo}…</option>
-              {cld.nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
+              ariaLabel={CLD.polarityLabel}
+              onChange={(v) => setPolarity(v as CldPolarity)}
+              options={(Object.keys(CLD.polarity) as CldPolarity[]).map((p) => ({ value: p, label: CLD.polarity[p] }))}
+            />
+            <Select
+              style={{ flex: '1 1 140px' }}
+              value={edgeTo}
+              ariaLabel={CLD.edgeTo}
+              onChange={(v) => setEdgeTo(v)}
+              options={[{ value: '', label: `${CLD.edgeTo}…` }, ...cld.nodes.map((n) => ({ value: n.id, label: n.label }))]}
+            />
             <button className="btn-primary" style={{ flex: '0 0 auto' }} onClick={addEdge}>
               {CLD.addEdge}
             </button>
