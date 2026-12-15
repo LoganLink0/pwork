@@ -12,6 +12,7 @@ import { useGoals } from '../store/goals'
 import { useUi } from '../store/ui'
 import { DEFAULT_PREFS, FONT_FAMILY_OPTIONS, FONT_SCALE_OPTIONS, READING_WIDTH_OPTIONS } from '../engine/prefs'
 import { confirmDialog } from '../engine/confirm'
+import { useActivity } from '../store/activity'
 import { InfoTip } from '../components/shell/InfoTip'
 import { loadCoachConfig, saveCoachConfig, llmConfigFrom, AI_VENDORS, PROVIDER_PRESETS, type CoachConfig, type CoachProvider } from '../modules/review/engine/coach'
 import { chatCompletion } from '../modules/review/engine/llm'
@@ -365,6 +366,8 @@ export function Settings() {
   }
 
   const doExportArchive = async () => {
+    const act = useActivity.getState()
+    act.start('export-archive', '正在导出可读档案', '/settings?tab=data')
     const b = await buildBackupBundle()
     const e = b.entities
     // 附件字节随档案带走（R2 桌面版）：单个附件读取失败不挡导出（元数据仍在 frontmatter）
@@ -389,6 +392,7 @@ export function Settings() {
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`
     downloadFile(`pwork-archive-${stamp}.zip`, new Blob([bytes as BlobPart]), 'application/zip')
     setImportMsg(`可读档案已导出${extras.length ? `（含 ${extras.length} 个图片附件）` : ''}：zip 里每条数据一个 Markdown 文件，可直接阅读；导回时先解压再点「导入可读档案」选文件夹`)
+    act.end('export-archive', { ok: true, label: '可读档案导出完成' })
   }
 
   const doImportArchive = async (files: FileList) => {
@@ -462,6 +466,8 @@ export function Settings() {
   }
 
   const doExport = async () => {
+    const act = useActivity.getState()
+    act.start('export-backup', '正在全量导出备份', '/settings?tab=data')
     const bundle = await buildBackupBundle()
     const now = new Date()
     const stamp = `${monthLocal(now).replace('-', '')}-${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`
@@ -469,6 +475,7 @@ export function Settings() {
     const at = now.toISOString()
     writeLastBackupAt(at)
     setLastBackup(at)
+    act.end('export-backup', { ok: true, label: '全量导出完成' })
   }
 
   const addInterest = () => {

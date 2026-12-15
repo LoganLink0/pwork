@@ -722,6 +722,7 @@ pub fn run() {
       isle::isle_hide_all,
       isle::isle_note_goto,
       isle::isle_set_activity,
+      isle::isle_set_avoid_fullscreen,
       isle::isle_open_main,
       isle::isle_open_palette,
       isle::palette_hide,

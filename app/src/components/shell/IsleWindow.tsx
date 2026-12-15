@@ -52,7 +52,6 @@ export function IsleWindow() {
   // 主题跟随主窗；偏好变化实时跟随（伴生窗独立进程视图，Tauri 事件是唯一跨窗通道）
   useEffect(() => {
     syncThemeFromStore()
-    void import('../../engine/prefsFile').then((m) => m.readPrefsFile())
     let unlisten: (() => void) | undefined
     let disposed = false
     void listen<{ keys?: string[] }>('pwork-prefs-changed', (e) => {
@@ -131,7 +130,21 @@ export function IsleWindow() {
 
   const count = activities.length
   const firstLabel = activities[0]?.label ?? ''
-  // 条上无按钮（用户拍板）：文字区按状态切换——空闲=「小 P 在」；忙碌=任务名；
+  // 今日待办数（0.1.29 项 31）：岛窗独立 webview 同源直读任务库；空闲且无瞬态时显示
+  const [todayTodos, setTodayTodos] = useState<number | null>(null)
+  useEffect(() => {
+    const pull = () => {
+      void import('../../store/tasks').then(async (m) => {
+        await m.useTasks.getState().load()
+        setTodayTodos(m.useTasks.getState().stats.today)
+      }).catch(() => {})
+    }
+    pull()
+    // 定期刷新（当天完成一条后数字变化；岛窗常驻，分钟级轮询够用）
+    const timer = setInterval(pull, 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  // 条上无按钮（用户拍板）：文字区按状态切换——空闲=「小 P 在 · 今日待办 N 条」；忙碌=任务名；
   // 瞬态（完成 ✓ / 失败 ✗）短提示覆盖显示；悬停时切换为操作提示（点击分派语义一致）
   const hintText = hoverHint === 'ask' ? '点我问一问' : hoverHint === 'open' ? '打开PWORK' : null
   const statusText = hintText
@@ -139,7 +152,9 @@ export function IsleWindow() {
       ? (notice.ok ? '✓ ' : '✗ ') + notice.label
       : count > 0
         ? `进行中（${count}）${firstLabel}`
-        : '小 P 在')
+        : todayTodos !== null && todayTodos > 0
+          ? `小 P 在 · 今日待办 ${todayTodos} 条`
+          : '小 P 在')
 
   return (
     <div

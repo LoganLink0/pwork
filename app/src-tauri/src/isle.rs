@@ -61,6 +61,18 @@ fn snap_enabled(app: &AppHandle) -> bool {
     .unwrap_or(true)
 }
 
+/// 全屏避让开关的持久值（设置卡 0.1.29 项 44，默认开）：交互线程启动时读一次
+/// 回填静态量；此后开关切换走 isle_set_avoid_fullscreen（即时生效+写偏好）
+fn avoid_pref(app: &AppHandle) -> bool {
+  let Ok(dir) = crate::db::app_data_dir(app) else { return true };
+  let Ok(text) = std::fs::read_to_string(dir.join("prefs.json")) else { return true };
+  serde_json::from_str::<serde_json::Value>(&text)
+    .ok()
+    .and_then(|v| v.get("pwork-isle-settings").cloned())
+    .and_then(|s| s.get("avoid").and_then(|x| x.as_bool()))
+    .unwrap_or(true)
+}
+
 /// 锚点站位形态
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum AnchorMode {
@@ -303,6 +315,68 @@ fn is_anchor_hidden(a: &tauri::WebviewWindow) -> bool {
   a.is_visible().map(|v| !v).unwrap_or(true)
 }
 
+/// 全屏避让（0.1.29 项 44）：前台窗口全屏覆盖时自动隐藏岛，退全屏收回顶部收纳。
+/// 默认开；设置卡开关（isle_set_avoid_fullscreen）可关。检测在既有交互线程内
+/// 低频执行（每秒一次），全屏状态翻转才动作，平时零成本。
+static AVOID_FULLSCREEN: AtomicBool = AtomicBool::new(true);
+
+#[tauri::command]
+pub fn isle_set_avoid_fullscreen(on: bool) {
+  AVOID_FULLSCREEN.store(on, Ordering::SeqCst);
+}
+
+/// 前台窗口是否全屏覆盖其所在显示器（全屏应用/演示/视频的判定）。
+/// 判定：前台窗口矩形（物理屏）完整覆盖该窗口中心所在显示器的整块矩形，
+/// 且不是我们自己的岛窗/锚点窗。
+#[cfg(windows)]
+fn foreground_fills_monitor() -> bool {
+  use windows::Win32::Foundation::RECT;
+  use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO, MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+  use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+  use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+  unsafe {
+    let fg = GetForegroundWindow();
+    if fg.is_invalid() {
+      return false;
+    }
+    // 排除自身窗口（岛窗/锚点窗在屏幕外或部分覆盖不算全屏应用）
+    let fg_rect = {
+      let mut r = RECT::default();
+      if GetWindowRect(fg, &mut r).is_err() {
+        return false;
+      }
+      r
+    };
+    let mon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+    let mut mi = MONITORINFO {
+      cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+      ..Default::default()
+    };
+    if !GetMonitorInfoW(mon, &mut mi).as_bool() {
+      return false;
+    }
+    let covers = fg_rect.left <= mi.rcMonitor.left
+      && fg_rect.top <= mi.rcMonitor.top
+      && fg_rect.right >= mi.rcMonitor.right
+      && fg_rect.bottom >= mi.rcMonitor.bottom;
+    covers
+  }
+}
+
+/// 退全屏后的恢复：锚点收回顶部居中收纳（安全态；用户自定义驻留位置不丢，
+/// 拖拽驻留的落点仍按用户上次的拖拽为准——此恢复只保证「屏上有岛」）
+#[cfg(windows)]
+fn restore_isle_to_top(app: &AppHandle) {
+  let _ = snap_top_inner(app);
+}
+
+#[cfg(windows)]
+fn isle_visible_now(app: &AppHandle) -> bool {
+  let anchor_any = anchor_window(app).map(|a| a.is_visible().unwrap_or(false)).unwrap_or(false);
+  let body_any = body_window(app).map(|b| b.is_visible().unwrap_or(false)).unwrap_or(false);
+  anchor_any || body_any
+}
+
 /// 锚点拖拽跟随标志：钩子 MOVE 事件据此实时移动锚点（轮询线程置位/复位）
 static ANCHOR_DRAGGING: AtomicBool = AtomicBool::new(false);
 
@@ -396,13 +470,42 @@ pub fn spawn_anchor_interactor(app: AppHandle) {
   }
   spawn_mouse_hook();
   thread::spawn(move || {
+    // 全屏避让开关启动回填（持久值在 prefs.json，见 avoid_pref）
+    AVOID_FULLSCREEN.store(avoid_pref(&app), Ordering::SeqCst);
     let mut hover_since: Option<std::time::Instant> = None;
     let mut down_pos: Option<(f64, f64)> = None;
     // 呼出冷却：呼出后锚点 hide，is_visible 翻转存在毫秒级竞态窗口（hide 已执行
     // 但状态尚未反映），冷却期内不再呼出，防止呼出风暴反复摆布两窗
     let mut last_expand: Option<std::time::Instant> = None;
+    // 全屏避让检测的节流计数（40ms × 25 = 每秒检测一次）与上一轮全屏态
+    let mut avoid_tick: u32 = 0;
+    #[cfg(windows)]
+    let mut last_fullscreen = false;
     loop {
       thread::sleep(std::time::Duration::from_millis(40));
+      // 全屏避让（0.1.29 项 44）：每秒检测一次前台是否全屏，翻转才动作
+      // （全屏→岛全部隐藏；退全屏→锚点收回顶部收纳，保证「屏上有岛」）
+      #[cfg(windows)]
+      {
+        avoid_tick += 1;
+        if AVOID_FULLSCREEN.load(Ordering::SeqCst) && avoid_tick % 25 == 0 {
+          let fs = foreground_fills_monitor();
+          if fs != last_fullscreen {
+            last_fullscreen = fs;
+            if fs && isle_visible_now(&app) {
+              // 避让隐藏只藏窗、不改 ISLE_ENABLED 主开关语义（临时态）
+              if let Some(a) = anchor_window(&app) {
+                let _ = a.hide();
+              }
+              if let Some(b) = body_window(&app) {
+                let _ = b.hide();
+              }
+            } else if !fs {
+              restore_isle_to_top(&app);
+            }
+          }
+        }
+      }
       let Some(a) = anchor_window(&app) else { continue };
       if a.is_minimized().unwrap_or(false) || is_anchor_hidden(&a) {
         hover_since = None;
@@ -790,18 +893,25 @@ pub fn isle_body_drag_start(app: AppHandle) -> Result<(), String> {
 
 /// 设置「重置到屏幕顶部居中」：收纳态归位（锚点横排贴顶居中，本体隐藏）。
 #[tauri::command]
-pub fn isle_anchor_snap_top(app: AppHandle) -> Result<(), String> {
+/// 收回顶部收纳的内部实现（命令与全屏避让恢复共用）
+#[cfg(windows)]
+fn snap_top_inner(app: &AppHandle) -> Result<(), String> {
   WATCH_ENABLED.store(false, Ordering::SeqCst);
-  let Some(a) = anchor_window(&app) else { return Ok(()) };
-  let Some(b) = body_window(&app) else { return Ok(()) };
+  let Some(a) = anchor_window(app) else { return Ok(()) };
+  let Some(b) = body_window(app) else { return Ok(()) };
   unminimize_anchor(&a);
-  let monitor = cursor_monitor(&app)?;
+  let monitor = cursor_monitor(app)?;
   let mp = monitor.position();
   let ms = monitor.size();
   let (sx, sy) = anchor_station(AnchorMode::Top, &mp, &ms, a.scale_factor().unwrap_or(1.0), mp.y as f64);
   restyle_anchor(&a, AnchorMode::Top, sx, sy);
   let _ = b.hide();
   Ok(())
+}
+
+#[tauri::command]
+pub fn isle_anchor_snap_top(app: AppHandle) -> Result<(), String> {
+  snap_top_inner(&app)
 }
 
 /// 设置开关「关」：锚点+本体全部隐藏（屏上无任何物）。

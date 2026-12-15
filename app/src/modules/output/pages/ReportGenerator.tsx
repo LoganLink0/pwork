@@ -6,6 +6,7 @@ import { downloadFile } from '../../../db/repo'
 import { cornerNotify } from '../../../engine/cornerNotify'
 import { saveSnapshot, latestSnapshotBefore, deltaLabel, listSnapshots } from '../../../db/snapshots'
 import { exportReportPptx } from '../engine/pptFile'
+import { useActivity } from '../../../store/activity'
 import { buildReportSlides } from '../engine/pptExport'
 import type { ReportSnapshot } from '../../../types/models'
 import { chatCompletion } from '../../review/engine/llm'
@@ -101,12 +102,16 @@ export function ReportGenerator() {
     if (!data || pptBusy) return
     setPptBusy(true)
     setPptMsg('')
+    const act = useActivity.getState()
+    act.start('export-ppt', '正在生成 PPT')
     try {
       const name = await exportReportPptx(data, snapshots)
       setPptMsg(`已生成 ${name}`)
       cornerNotify({ title: 'PPT 已生成', desc: name, to: '/output/write', actionLabel: '去查看' })
+      act.end('export-ppt', { ok: true, label: 'PPT 已生成' })
     } catch (e) {
       setPptMsg(`PPT 生成失败：${e instanceof Error ? e.message : String(e)}`)
+      act.end('export-ppt', { ok: false, label: 'PPT 生成失败' })
     } finally {
       setPptBusy(false)
     }

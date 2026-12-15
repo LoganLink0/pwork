@@ -44,9 +44,10 @@ export function IsleSettingsCard({ active }: { active: boolean }) {
     try {
       const raw = readPref<unknown>(KEY, undefined) ?? readLocal(KEY)
       if (raw != null) {
-        const p = (typeof raw === 'string' ? JSON.parse(raw) : raw) as { enabled?: boolean; snap?: boolean }
+        const p = (typeof raw === 'string' ? JSON.parse(raw) : raw) as { enabled?: boolean; snap?: boolean; avoid?: boolean }
         setEnabled(p.enabled !== false)
         setSnap(p.snap !== false)
+        setAvoid(p.avoid !== false)
       }
     } catch {
       // 坏值走默认
@@ -70,6 +71,16 @@ export function IsleSettingsCard({ active }: { active: boolean }) {
     invoke('isle_hide_all').catch(() => {})
   }
 
+  // 全屏避让（0.1.29 项 44，默认开）：前台全屏应用覆盖时岛自动隐藏，退全屏回顶部收纳。
+  // 与显示/贴边收纳同槽持久化（pwork-isle-settings.avoid）：设置卡读偏好，
+  // 切换写偏好（下次启动 Rust 交互线程从偏好回填）+ invoke 即时生效
+  const [avoid, setAvoid] = useState(true)
+  const toggleAvoid = (on: boolean) => {
+    setAvoid(on)
+    localStorage.setItem(KEY, JSON.stringify({ enabled, snap, avoid: on }))
+    writePref(KEY, { enabled, snap, avoid: on })
+    void invoke('isle_set_avoid_fullscreen', { on }).catch(() => {})
+  }
   const toggleSnap = (on: boolean) => {
     setSnap(on)
     localStorage.setItem(KEY, JSON.stringify({ enabled, snap: on }))
@@ -113,6 +124,21 @@ export function IsleSettingsCard({ active }: { active: boolean }) {
             </button>
           </div>
           <span className="val">关：拖到屏幕边缘也保持完整横条，不收成迷你锚点</span>
+        </div>
+        </div>
+        <div className="help-cell" id="sec-isle-avoid">
+          <p className="help-cell-title">全屏避让</p>
+        <div className="set-row">
+          <label>全屏避让</label>
+          <div className="radio">
+            <button type="button" className={avoid ? 'on' : ''} onClick={() => toggleAvoid(true)}>
+              开
+            </button>
+            <button type="button" className={!avoid ? 'on' : ''} onClick={() => toggleAvoid(false)}>
+              关
+            </button>
+          </div>
+          <span className="val">开：前台有全屏应用（演示/视频/游戏）时岛自动隐藏，退全屏自动回顶部收纳</span>
         </div>
         </div>
         <div className="help-cell" id="sec-isle-pos">
