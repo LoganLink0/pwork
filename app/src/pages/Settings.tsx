@@ -22,6 +22,7 @@ import { listErrors, clearErrors, formatErrorLog, recordError, type ErrorKind } 
 import { loadAutoBackup, saveAutoBackup, readLastBackupAt, writeLastBackupAt, customBackupDirSupported, pickBackupDir, clearBackupDir, getBackupDirName } from '../engine/autoBackup'
 import { isDesktopApp } from '../engine/platform'
 import { clipBookmarklet } from '../engine/clipBookmarklet'
+import { AgentSection } from '../components/settings/AgentSection'
 import { invoke } from '@tauri-apps/api/core'
 import { checkForUpdate, downloadAndInstall, restartToUpdate, humanSize, type UpdateState } from '../engine/updater'
 import { buildReadableArchive, type ArchiveExtraFile } from '../engine/readableArchive'
@@ -1494,6 +1495,7 @@ export function Settings() {
               </div>
             </div>
           )}
+          <AgentSection active={tab === 'ai'} />
         </div>
       </div>
 

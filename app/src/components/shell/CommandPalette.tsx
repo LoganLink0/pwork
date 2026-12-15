@@ -7,7 +7,7 @@ import { useNotes } from '../../store/notes'
 import { useUi } from '../../store/ui'
 import { useActivity } from '../../store/activity'
 import { searchAll, KIND_LABEL, type SearchHit } from '../../engine/searchAll'
-import { askLibrary, type AskAiSource } from '../../engine/askAi'
+import { agentAsk, type AskAiSource } from '../../engine/askAi'
 import { LITTLEP_TONES, loadLittlepTone, saveLittlepTone, type LittlepTone } from '../../engine/littlepTone'
 import { runLocalIntent, isScheduleIntent } from '../../engine/intent'
 import { llmConfigured } from '../../modules/review/engine/coach'
@@ -62,7 +62,7 @@ function PaletteDialog() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [libraryHits, setLibraryHits] = useState<SearchHit[]>([])
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([])
-  const [ask, setAsk] = useState<{ phase: AskPhase; answer?: string; sources?: AskAiSource[]; error?: string }>({ phase: 'idle' })
+  const [ask, setAsk] = useState<{ phase: AskPhase; answer?: string; sources?: AskAiSource[]; error?: string; actions?: string[] }>({ phase: 'idle' })
   // 问小 P 回答语气（第 12 批 backlog 37）：面板内三档即时切换，下一条回答生效
   const [tone, setTone] = useState<LittlepTone>(() => loadLittlepTone())
   const askRef = useRef(ask)
@@ -105,10 +105,10 @@ function PaletteDialog() {
       answerLocally()
       return
     }
-    askLibrary(q)
+    agentAsk(q)
       .then((r) => {
-        setAsk({ phase: 'done', answer: r.answer, sources: r.sources })
-        activity.end('ask', { ok: true, label: '问答完成' })
+        setAsk({ phase: 'done', answer: r.answer, sources: r.sources, actions: r.actions })
+        activity.end('ask', { ok: true, label: r.actions.length > 0 ? `问答完成（执行 ${r.actions.length} 步）` : '问答完成' })
         setAskDone()
       })
       .catch((e: unknown) => {
@@ -341,6 +341,14 @@ function PaletteDialog() {
                   ))}
                 </span>
               </div>
+              {(ask.actions?.length ?? 0) > 0 && (
+                <div className="p-group" style={{ padding: 'var(--sp-2) var(--sp-3)', marginTop: 'var(--sp-2)' }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)', paddingBottom: 'var(--sp-1)' }}>AI 执行的操作</div>
+                  {ask.actions!.map((a, i) => (
+                    <div key={i} style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>✓ {a}</div>
+                  ))}
+                </div>
+              )}
               <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-sm)', lineHeight: 1.7, padding: 'var(--sp-2) 0' }}>{ask.answer}</div>
               {(ask.sources?.length ?? 0) > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-2)', paddingTop: 'var(--sp-2)' }}>

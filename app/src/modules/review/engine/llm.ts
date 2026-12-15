@@ -13,13 +13,39 @@ export interface ChatMessage {
   content: string
 }
 
-export async function chatCompletion(
+/** 工具调用形态（OpenAI 兼容 Chat Completions tools 协议，AI 代理 0.1.29 项⑥） */
+export interface ToolSpec {
+  type: 'function'
+  function: { name: string; description: string; parameters: Record<string, unknown> }
+}
+
+export interface ToolCall {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
+
+/** 多轮消息形态：工具回合里 assistant 带 tool_calls、tool 角色带 tool_call_id */
+export interface ChatMsg {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content?: string | null
+  tool_calls?: ToolCall[]
+  tool_call_id?: string
+}
+
+export interface ChatResult {
+  content: string | null
+  toolCalls: ToolCall[]
+  finishReason: string
+}
+
+/** 底层多轮调用：完整消息数组 + 可选工具声明，返回原始回合结果（截断/空内容由调用方判定） */
+export async function chatCompletionMessages(
   cfg: LlmConfig,
-  system: string,
-  user: string,
-  opts: { temperature?: number; maxTokens?: number; timeoutMs?: number; purpose?: string } = {},
-): Promise<string> {
-  const { temperature = 0.6, maxTokens = 300, timeoutMs = 20000, purpose } = opts
+  messages: ChatMsg[],
+  opts: { tools?: ToolSpec[]; temperature?: number; maxTokens?: number; timeoutMs?: number; purpose?: string } = {},
+): Promise<ChatResult> {
+  const { tools, temperature = 0.6, maxTokens = 300, timeoutMs = 20000, purpose } = opts
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
@@ -33,10 +59,8 @@ export async function chatCompletion(
       },
       body: JSON.stringify({
         model: cfg.model,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
+        messages,
+        ...(tools && tools.length > 0 ? { tools } : {}),
         temperature,
         max_tokens: maxTokens,
         stream: false,
@@ -49,19 +73,14 @@ export async function chatCompletion(
       throw new Error(`HTTP ${res.status}${body ? `：${body.slice(0, 120)}` : ''}`)
     }
     const data = (await res.json()) as {
-      choices?: { message?: { content?: string }; finish_reason?: string }[]
+      choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] }; finish_reason?: string }[]
     }
     const choice = data.choices?.[0]
-    const text = choice?.message?.content
-    // 截断必须如实报错：被腰斩的 JSON/文本喂给调用方只会变成"AI 没有返回 JSON"这种
-    // 误导性症状（2026-10-21 用户踩中）；思考型模型的思考也占 max_tokens 预算
-    if (choice?.finish_reason === 'length') {
-      throw new Error('AI 输出被输出上限截断（思考型模型的思考也占预算）——内容不完整已放弃，请重试')
+    return {
+      content: typeof choice?.message?.content === 'string' ? choice.message.content : null,
+      toolCalls: Array.isArray(choice?.message?.tool_calls) ? choice!.message!.tool_calls! : [],
+      finishReason: choice?.finish_reason ?? '',
     }
-    if (typeof text !== 'string' || text.trim() === '') {
-      throw new Error('AI 响应为空（思考耗尽了输出预算？）——请重试，仍失败则减少一次要生成的内容量')
-    }
-    return text
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       // 超时≠失败：请求可能已在服务端完成并计费——提示稍候重试，避免立即重发造成双倍消耗
@@ -75,4 +94,25 @@ export async function chatCompletion(
   } finally {
     clearTimeout(timer)
   }
+}
+
+export async function chatCompletion(
+  cfg: LlmConfig,
+  system: string,
+  user: string,
+  opts: { temperature?: number; maxTokens?: number; timeoutMs?: number; purpose?: string } = {},
+): Promise<string> {
+  const r = await chatCompletionMessages(cfg, [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ], opts)
+  // 截断必须如实报错：被腰斩的 JSON/文本喂给调用方只会变成"AI 没有返回 JSON"这种
+  // 误导性症状（2026-10-21 用户踩中）；思考型模型的思考也占 max_tokens 预算
+  if (r.finishReason === 'length') {
+    throw new Error('AI 输出被输出上限截断（思考型模型的思考也占预算）——内容不完整已放弃，请重试')
+  }
+  if (typeof r.content !== 'string' || r.content.trim() === '') {
+    throw new Error('AI 响应为空（思考耗尽了输出预算？）——请重试，仍失败则减少一次要生成的内容量')
+  }
+  return r.content
 }
