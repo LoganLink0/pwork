@@ -21,6 +21,7 @@ import { fmtLocal, monthLocal } from '../engine/datetime'
 import { listErrors, clearErrors, formatErrorLog, recordError, type ErrorKind } from '../engine/errorLog'
 import { loadAutoBackup, saveAutoBackup, readLastBackupAt, writeLastBackupAt, customBackupDirSupported, pickBackupDir, clearBackupDir, getBackupDirName } from '../engine/autoBackup'
 import { isDesktopApp } from '../engine/platform'
+import { clipBookmarklet } from '../engine/clipBookmarklet'
 import { invoke } from '@tauri-apps/api/core'
 import { checkForUpdate, downloadAndInstall, restartToUpdate, humanSize, type UpdateState } from '../engine/updater'
 import { buildReadableArchive, type ArchiveExtraFile } from '../engine/readableArchive'
@@ -63,7 +64,6 @@ const SETTINGS_TABS = [
 ] as const
 
 /** 设置页（VS Code / GitHub 同款布局）：左侧分类导航 + 右侧当前分类全宽内容 */
-
 const ENTITY_CN: Record<string, string> = {
   notes: '速记', sources: '信源', items: '条目', tasks: '任务', reviews: '复盘',
   actions: '行动项', insights: '洞察', goals: '目标', blocks: '数据块', profiles: '案例',
@@ -897,8 +897,47 @@ export function Settings() {
                     <br />
                     <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/tasks</code>
                     <br />
-                    请求头 Authorization: Bearer 令牌；notes 传 {'{body, title?, tags?}'}，tasks 传 {'{title, due?, recurrenceDays?}'}；
-                    MCP 客户端命令：<code>node 安装目录/mcp/pwork-mcp.mjs</code>（安装器已自带）
+                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/items</code>
+                    <br />
+                    请求头 Authorization: Bearer 令牌（或 X-PWORK-Token）；notes 传 {'{body, title?, tags?}'}，tasks 传 {'{title, due?, recurrenceDays?}'}，items 传 {'{url, title?, author?, description?, content?}'}；
+                    MCP 客户端命令：<code>node 安装目录/mcp/pwork-mcp.mjs</code>（安装器已自带，含网页剪藏工具）
+                  </div>
+                </details>
+                <details style={{ marginTop: 'var(--sp-2)' }}>
+                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>浏览器剪藏（书签脚本）</summary>
+                  <div style={{ paddingTop: 'var(--sp-2)', lineHeight: 1.9 }}>
+                    把下面的链接拖到浏览器书签栏；在任意网页上点这个书签，当前页的地址、标题、描述和选中的文字就送进条目库的「链接捕获」，重复链接自动跳过。拖不动就点「复制脚本」新建书签粘贴。
+                    <div style={{ marginTop: 'var(--sp-2)', display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                      {libToken && (
+                        <a
+                          // React 19 渲染层硬拦 javascript: 形态的 href（替换为 throw 占位）——
+                          // 书签脚本必须以 javascript: 形态存在于书签栏，挂载后直接写 DOM 属性
+                          ref={(el) => {
+                            if (el) el.setAttribute('href', clipBookmarklet(libToken))
+                          }}
+                          onClick={(e) => e.preventDefault()}
+                          title="按住拖到浏览器书签栏"
+                          style={{ textDecoration: 'none', userSelect: 'none' }}
+                          className="btn-ghost"
+                        >
+                          剪藏到 PWORK
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                          if (!libToken) return
+                          void navigator.clipboard
+                            .writeText(clipBookmarklet(libToken))
+                            .then(() => toast('ok', '书签脚本已复制——在浏览器新建书签，地址粘贴这段脚本'))
+                            .catch(() => toast('error', '复制失败——请手动选中复制'))
+                        }}
+                      >
+                        复制脚本
+                      </button>
+                      <span style={{ color: 'var(--ink-faint)' }}>（脚本内含你的接入令牌，别发给别人）</span>
+                    </div>
                   </div>
                 </details>
               </span>

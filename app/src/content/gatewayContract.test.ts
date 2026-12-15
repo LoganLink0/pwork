@@ -17,10 +17,11 @@ const SETTINGS_TSX = join(REPO, 'app', 'src', 'pages', 'Settings.tsx')
 describe('网关库接口跨层契约（/api/v1/library/*）', () => {
   const read = (p: string) => readFileSync(p, 'utf8')
 
-  it('Rust 网关挂载 v1 路由（notes 与 tasks）', () => {
+  it('Rust 网关挂载 v1 路由（notes、tasks、items）', () => {
     const rs = read(GATEWAY_RS)
     expect(rs).toContain('/api/v1/library/')
     expect(rs).toContain('"/api/v1/library/notes"')
+    expect(rs).toContain('"/api/v1/library/items"')
     expect(rs).not.toContain('"/api/library/notes"') // 旧无版本路径不得回潮
   })
 
@@ -28,6 +29,8 @@ describe('网关库接口跨层契约（/api/v1/library/*）', () => {
     const mjs = read(MCP_MJS)
     expect(mjs).toContain("'/api/v1/library/notes'")
     expect(mjs).toContain("'/api/v1/library/tasks'")
+    expect(mjs).toContain("'/api/v1/library/items'")
+    expect(mjs).toContain("'pwork_clip_page'") // 0.1.29 项⑤ 网页剪藏工具
     expect(mjs).not.toContain("'/api/library/")
   })
 

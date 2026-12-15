@@ -81,8 +81,9 @@ interface CollectState {
   restoreItem: (itemId: string) => Promise<void>
   listDeleted: () => Promise<Item[]>
   cycleOt: (itemId: string) => Promise<void>
-  /** 视频链接入库（C 路线·链接捕获）：解析后的元数据直接评分入库——手动捕获即明确意图，跳过预筛 */
-  captureLink: (meta: { title: string; author: string; description: string; url: string }) => Promise<{ ok: boolean; error?: string; duplicated?: boolean }>
+  /** 视频链接入库（C 路线·链接捕获）：解析后的元数据直接评分入库——手动捕获即明确意图，跳过预筛。
+   *  content 可选（0.1.29 项⑤剪藏）：网页选中文本随条目存档，条目详情可查 */
+  captureLink: (meta: { title: string; author: string; description: string; url: string; content?: string }) => Promise<{ ok: boolean; error?: string; duplicated?: boolean }>
   /** 单条刷新（正文队列写回后，阅读视图/卡片即时看到全文，不重载全列表） */
   reloadItem: (itemId: string) => Promise<void>
   setConfig: (patch: Partial<CollectConfig>) => void
@@ -329,6 +330,7 @@ export const useCollect = create<CollectState>((set, get) => ({
       url: meta.url,
       title: meta.title,
       summary: meta.description.length > 200 ? `${meta.description.slice(0, 200)}…` : meta.description,
+      ...(meta.content ? { content: meta.content } : {}),
       fingerprint: fp,
       eventGroup: null,
       publishedAt: null,

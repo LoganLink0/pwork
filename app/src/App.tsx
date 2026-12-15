@@ -569,7 +569,7 @@ export default function App() {
   useEffect(() => {
     if (!isDesktopApp()) return
     // 注册即挂注销链（StrictMode 双挂载下先注册的监听器不泄漏——泄漏会双重落库，2.1 批走查抓出）
-    const un = tauriListen<{ kind: string; title?: string; body?: string; tags?: string[]; due?: string | null; recurrenceDays?: number | null }>('library-write', (e) => {
+    const un = tauriListen<{ kind: string; title?: string; body?: string; tags?: string[]; due?: string | null; recurrenceDays?: number | null; url?: string; author?: string; description?: string; content?: string }>('library-write', (e) => {
       const { kind } = e.payload
       if (kind === 'note') {
         const body = String(e.payload.body ?? '')
@@ -603,6 +603,32 @@ export default function App() {
           .catch((err: unknown) => {
             toast('error', '外部接入创建待办失败——详见错误日志')
             void recordError({ where: '外部接入.待办', kind: 'app', message: err instanceof Error ? err.message : String(err) })
+          })
+      } else if (kind === 'item') {
+        // 浏览器剪藏（0.1.29 项⑤）：书签脚本/MCP 经网关 items 接口写入条目库，
+        // 走链接捕获既有管线（指纹去重 + 规则评分 + 虚拟信源「链接捕获」）
+        const url = String(e.payload.url ?? '')
+        const title = String(e.payload.title ?? '')
+        void useCollect
+          .getState()
+          .captureLink({
+            url,
+            title,
+            author: String(e.payload.author ?? ''),
+            description: String(e.payload.description ?? ''),
+            content: typeof e.payload.content === 'string' && e.payload.content ? e.payload.content : undefined,
+          })
+          .then((r) => {
+            if (r.duplicated) {
+              toast('ok', `外部接入：链接已在条目库，跳过重复（${title.slice(0, 30)}）`)
+              return
+            }
+            toast('ok', `外部接入：已剪藏「${title.slice(0, 30)}」`)
+            useNotifyHub.getState().push({ kind: 'done', title: '外部接入已剪藏网页', desc: title, to: '/input/items' })
+          })
+          .catch((err: unknown) => {
+            toast('error', '外部接入剪藏失败——详见错误日志')
+            void recordError({ where: '外部接入.剪藏', kind: 'app', message: err instanceof Error ? err.message : String(err) })
           })
       }
     }).catch(() => () => {})

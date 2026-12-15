@@ -258,6 +258,52 @@ pub fn validate_task_payload(v: &Value) -> Result<LibraryTaskInput, String> {
     Ok(LibraryTaskInput { title, due, recurrence_days })
 }
 
+#[derive(Debug, PartialEq)]
+pub struct LibraryItemInput {
+    pub url: String,
+    pub title: String,
+    pub author: String,
+    pub description: String,
+    pub content: String,
+}
+
+/// 条目剪藏校验（0.1.29 项⑤）：url 必填且只收 http/https；title 缺省取 url；
+/// 其余字段可选，超限直接报错（字段白名单之外的键丢弃）
+pub fn validate_item_payload(v: &Value) -> Result<LibraryItemInput, String> {
+    let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    if url.is_empty() {
+        return Err("url 不能为空（剪藏的是哪个网页？）".into());
+    }
+    let parsed = url::Url::parse(&url).map_err(|_| format!("url 格式无效（收到 {url}）"))?;
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return Err(format!("url 只接受 http/https（收到 {}）", parsed.scheme()));
+    }
+    if url.chars().count() > 2048 {
+        return Err("url 超过 2048 字符上限".into());
+    }
+    let mut title = v.get("title").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    if title.is_empty() {
+        title = parsed
+            .host_str()
+            .map(|h| h.to_string())
+            .unwrap_or_else(|| "剪藏链接".to_string());
+    }
+    if title.chars().count() > 120 {
+        title = title.chars().take(120).collect();
+    }
+    let clean = |key: &str, cap: usize| -> Result<String, String> {
+        let s = v.get(key).and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+        if s.chars().count() > cap {
+            return Err(format!("{key} 超过 {cap} 字符上限"));
+        }
+        Ok(s)
+    };
+    let author = clean("author", 60)?;
+    let description = clean("description", 2000)?;
+    let content = clean("content", 20_000)?;
+    Ok(LibraryItemInput { url, title, author, description, content })
+}
+
 /** 写入限速（每分钟全端点合计上限）：网关循环单线程，用一个 (分钟窗口, 计数) 元组即可 */
 fn rate_ok(state: &mut (u64, u32), now_minute: u64, cap: u32) -> bool {
     if now_minute != state.0 {
@@ -381,6 +427,20 @@ fn cors_headers(origin: &str) -> Vec<Header> {
         }
     }
     hs
+}
+
+/// 库写入路由的 CORS（0.1.29 项⑤书签脚本）：任意来源预检放行+响应可读——
+/// 书签脚本在第三方网页上执行（Origin 非白名单），必须放行它带令牌头的跨站 POST；
+/// 响应体只有 {ok:true} 或错误文案，无敏感数据，可读无风险；写权限由令牌+限速把守
+fn library_cors_headers() -> Vec<Header> {
+    let hs = [
+        ("Access-Control-Allow-Origin", "*"),
+        ("Access-Control-Allow-Headers", "Content-Type, Authorization, X-PWORK-Token"),
+        ("Access-Control-Allow-Methods", "POST, OPTIONS"),
+    ];
+    hs.iter()
+        .filter_map(|(k, v)| Header::from_bytes(*k, *v).ok())
+        .collect()
 }
 
 fn usage_summary(cfg: &GatewayConfig) -> Value {
@@ -535,9 +595,12 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 .unwrap_or_default();
             let path = url.split('?').next().unwrap_or("").to_string();
 
-            // 准入三道闸（安全审计 2026-10-26）：Host 必须是本机回环标准地址（防 DNS rebinding）；
-            // 带 Origin 的请求必须在白名单内（阻断恶意网页的 text/plain 简单请求直接刷 Key）；
+            // 准入闸（安全审计 2026-10-26 + 0.1.29 项⑤书签脚本放行）：Host 必须是本机回环
+            // 标准地址（防 DNS rebinding）；带 Origin 的请求必须在白名单内（阻断恶意网页的
+            // text/plain 简单请求直接刷 Key）——库写入路由除外：该组由令牌+限速把守、不接触
+            // 上游 Key，且书签脚本在第三方网页上执行（Origin 非白名单）需跨站带令牌写入；
             // 非 Origin 客户端（curl 冒烟、本机脚本）照常放行
+            let is_library = path.starts_with("/api/v1/library/");
             let ct = Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
             let host = req
                 .headers()
@@ -557,22 +620,23 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 forbidden(req);
                 return;
             }
-            if !origin.is_empty() && !origin_allowed(&origin) {
+            if !is_library && !origin.is_empty() && !origin_allowed(&origin) {
                 forbidden(req);
                 return;
             }
 
-            // CORS 预检
+            // CORS 预检：库路由任意来源放行（library_cors_headers），其余维持白名单回显
             if method == Method::Options {
                 let mut r = Response::empty(204);
-                for h in cors_headers(&origin) {
+                let hs = if is_library { library_cors_headers() } else { cors_headers(&origin) };
+                for h in hs {
                     r.add_header(h);
                 }
                 let _ = req.respond(r);
                 return;
             }
 
-            let mut resp_headers = cors_headers(&origin);
+            let mut resp_headers = if is_library { library_cors_headers() } else { cors_headers(&origin) };
 
             // 读请求体：非 UTF-8 / 读取失败必须如实报 400——静默转发空体会让上游报
             // "body missing"，排查方向全错（2026-10-11 真实踩坑：GBK 终端的 curl）
@@ -642,7 +706,20 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 // 外部库写入（2.1 批）：其他项目 / 外部 AI 客户端在令牌授权下追加速记、创建待办。
                 // 只增白名单；字段校验后发 library-write 事件，前端监听器走既有 normalize/store 落库
                 //（与剪贴板速记同款通路）——网关线程不直接触碰 SQLite 连接。
-                let kind = if path == "/api/v1/library/notes" { "note" } else { "task" };
+                let kind = if path == "/api/v1/library/notes" {
+                    "note"
+                } else if path == "/api/v1/library/tasks" {
+                    "task"
+                } else if path == "/api/v1/library/items" {
+                    "item"
+                } else {
+                    let _ = req.respond(
+                        Response::from_string(json!({ "ok": false, "error": "未知接口——可用：/api/v1/library/notes | tasks | items" }).to_string())
+                            .with_status_code(404)
+                            .with_header(ct.clone()),
+                    );
+                    return;
+                };
                 let mut token = String::new();
                 for h in req.headers().iter() {
                     if h.field.equiv("Authorization") {
@@ -668,14 +745,14 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
                 } else {
                     match body.as_deref() {
                         Err(msg) => (400, json!({ "ok": false, "error": msg })),
-                        Ok("") => (400, json!({ "ok": false, "error": "请求体为空——notes 传 {body, title?, tags?}；tasks 传 {title, due?, recurrenceDays?}" })),
+                        Ok("") => (400, json!({ "ok": false, "error": "请求体为空——notes 传 {body, title?, tags?}；tasks 传 {title, due?, recurrenceDays?}；items 传 {url, title?, author?, description?, content?}" })),
                         Ok(b) => match serde_json::from_str::<Value>(b) {
                             Err(_) => (400, json!({ "ok": false, "error": "请求体不是 JSON" })),
                             Ok(v) => {
-                                let validated = if kind == "note" {
-                                    validate_note_payload(&v).map(|n| json!({ "kind": "note", "title": n.title, "body": n.body, "tags": n.tags }))
-                                } else {
-                                    validate_task_payload(&v).map(|t| json!({ "kind": "task", "title": t.title, "due": t.due, "recurrenceDays": t.recurrence_days }))
+                                let validated = match kind {
+                                    "note" => validate_note_payload(&v).map(|n| json!({ "kind": "note", "title": n.title, "body": n.body, "tags": n.tags })),
+                                    "task" => validate_task_payload(&v).map(|t| json!({ "kind": "task", "title": t.title, "due": t.due, "recurrenceDays": t.recurrence_days })),
+                                    _ => validate_item_payload(&v).map(|i| json!({ "kind": "item", "url": i.url, "title": i.title, "author": i.author, "description": i.description, "content": i.content })),
                                 };
                                 match validated {
                                     Err(msg) => (400, json!({ "ok": false, "error": msg })),
@@ -958,8 +1035,28 @@ pub fn start(data_dir: PathBuf, app: tauri::AppHandle) -> SharedConfig {
 
 #[cfg(test)]
 mod library_tests {
-    use super::{due_shape_ok, generate_library_token, rate_ok, validate_note_payload, validate_task_payload};
+    use super::{due_shape_ok, generate_library_token, rate_ok, validate_item_payload, validate_note_payload, validate_task_payload};
     use serde_json::json;
+
+    #[test]
+    fn 条目校验_url必填与http白名单() {
+        assert!(validate_item_payload(&json!({ "title": "只有标题" })).unwrap_err().contains("url 不能为空"));
+        assert!(validate_item_payload(&json!({ "url": "ftp://example.com/a" })).unwrap_err().contains("http/https"));
+        assert!(validate_item_payload(&json!({ "url": "不是网址" })).unwrap_err().contains("格式无效"));
+        assert!(validate_item_payload(&json!({ "url": format!("https://example.com/{}", "x".repeat(2100)) })).unwrap_err().contains("2048"));
+    }
+
+    #[test]
+    fn 条目校验_缺省标题与字段白名单() {
+        let ok = validate_item_payload(&json!({ "url": "https://example.com/article", "description": "页面描述" })).unwrap();
+        assert_eq!(ok.title, "example.com"); // title 缺省取域名
+        assert_eq!(ok.author, ""); // 未传字段落在空串，不发事件缺字段
+        assert_eq!(ok.description, "页面描述");
+        let long = "标".repeat(121);
+        let t = validate_item_payload(&json!({ "url": "https://e.com", "title": long })).unwrap();
+        assert_eq!(t.title.chars().count(), 120); // 超长标题截断（与速记同款宽松策略）
+        assert!(validate_item_payload(&json!({ "url": "https://e.com", "content": "x".repeat(20_001) })).unwrap_err().contains("20000"));
+    }
 
     #[test]
     fn 速记校验_正文必填与截断() {

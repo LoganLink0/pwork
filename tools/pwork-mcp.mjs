@@ -1,7 +1,7 @@
 /**
  * PWORK MCP 薄壳（阶段二 2.1 批）：stdio JSON-RPC（MCP 协议 2024-11-05，官方规范查证：
  * 消息换行分隔、stdout 只发 MCP 消息、错误分协议错误与工具执行错误两路）。
- * 工具集 = 本地网关 /api/v1/library/* 的只增子集（速记追加 / 待办创建）——
+ * 工具集 = 本地网关 /api/v1/library/* 的只增子集（速记追加 / 待办创建 / 网页剪藏）——
  * 写入经 PWORK 桌面版内嵌网关（127.0.0.1:8788）校验令牌后由应用落库。
  *
  * 令牌来源（按序取第一个非空）：环境变量 PWORK_LIBRARY_TOKEN → 桌面版 gateway.env 同名键。
@@ -60,6 +60,22 @@ const TOOLS = [
       required: ['title'],
     },
   },
+  {
+    name: 'pwork_clip_page',
+    description:
+      '把一个网页剪藏进用户的 PWORK 条目库（本机写入，只增不删，链接去重）。url 必填（http/https）；title/author/description/content 可选（content 存网页正文或选中文本，进条目详情）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: '网页地址（http/https）' },
+        title: { type: 'string', description: '标题（可选，缺省取 url 域名，最多 120 字）' },
+        author: { type: 'string', description: '作者（可选，最多 60 字，会作为标签）' },
+        description: { type: 'string', description: '页面描述/摘要（可选，最多 2000 字）' },
+        content: { type: 'string', description: '正文或选中文本（可选，最多 2 万字符，进条目详情）' },
+      },
+      required: ['url'],
+    },
+  },
 ]
 
 async function callGateway(path, payload, token) {
@@ -91,7 +107,8 @@ async function callGateway(path, payload, token) {
   if (!resp.ok || !data?.ok) {
     return { isError: true, text: `写入失败：${data?.error ?? `HTTP ${resp.status}`}` }
   }
-  return { isError: false, text: path.endsWith('/notes') ? '已写入 PWORK 速记' : '已写入 PWORK 待办' }
+  const okText = path.endsWith('/notes') ? '已写入 PWORK 速记' : path.endsWith('/items') ? '已剪藏进 PWORK 条目库' : '已写入 PWORK 待办'
+  return { isError: false, text: okText }
 }
 
 async function callTool(name, args, token) {
@@ -100,6 +117,14 @@ async function callTool(name, args, token) {
     if (args?.title != null) payload.title = String(args.title)
     if (Array.isArray(args?.tags)) payload.tags = args.tags.map(String)
     return callGateway('/api/v1/library/notes', payload, token)
+  }
+  if (name === 'pwork_clip_page') {
+    const payload = { url: String(args?.url ?? '') }
+    for (const k of ['title', 'author', 'description', 'content']) {
+      const v = args?.[k]
+      if (typeof v === 'string' && v.trim()) payload[k] = v
+    }
+    return callGateway('/api/v1/library/items', payload, token)
   }
   const payload = { title: String(args?.title ?? '') }
   if (typeof args?.due === 'string' && args.due) payload.due = args.due
