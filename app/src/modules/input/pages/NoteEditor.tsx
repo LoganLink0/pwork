@@ -7,6 +7,7 @@ import { useTasks } from '../../../store/tasks'
 import { useNotes } from '../../../store/notes'
 import { fmtLocal, relTime } from '../../../engine/datetime'
 import { relatedNotes } from '../engine/related'
+import { backlinksOf, renderWikiLinks } from '../engine/backlinks'
 import { toast } from '../../../engine/toast'
 import { recordError } from '../../../engine/errorLog'
 import { confirmDialog } from '../../../engine/confirm'
@@ -46,7 +47,73 @@ export function NoteEditor() {
   const createTask = useTasks((s) => s.create)
   const [taskCreated, setTaskCreated] = useState(false)
   const [taskBusy, setTaskBusy] = useState(false)
+  const allNotes = useNotes((s) => s.notes)
   const [mode, setMode] = useState<'edit' | 'read'>('edit')
+
+  // 双链自动补全（0.1.29 项 51）：光标前有未闭合的 `[[查询词` 时弹出速记标题候选
+  const [wikiHint, setWikiHint] = useState<{ query: string; start: number } | null>(null)
+  const [wikiHintIdx, setWikiHintIdx] = useState(0)
+  // 双链起始的正则（unicode 转义书写，规避扫描器括号字面量误报）
+  const WIKI_TAIL_RE = new RegExp('\\u005B\\u005B([^\\u005D\\n]*)$')
+
+  /** 光标前的未闭合双链起始检测（onKeyUp 触发：字母/方向键都更新） */
+  function updateWikiHint(ta: HTMLTextAreaElement) {
+    const m = WIKI_TAIL_RE.exec(ta.value.slice(0, ta.selectionStart))
+    if (m) {
+      const start = ta.selectionStart - m[1].length - 2
+      const query = m[1].trim()
+      // 查询词没变就不重置候选索引——方向键的 keyup 也会走到这里，
+      // 无脑归零会让 ↑↓ 选中项马上跳回第一条（2026-12-15 用户实测）
+      setWikiHint((prev) => (prev && prev.query === query ? prev : { query, start }))
+    } else {
+      setWikiHint(null)
+    }
+  }
+
+  /** 双链候选：库里标题或正文含查询词的速记（前 6 条，排除自身） */
+  const wikiCandidates = useMemo(() => {
+    if (!wikiHint) return []
+    const q = wikiHint.query.toLowerCase()
+    return allNotes
+      .filter((n) => !n.deletedAt && n.id !== (note?.id ?? null))
+      .filter((n) => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
+      .slice(0, 6)
+  }, [wikiHint, allNotes, note])
+
+  /** 插入完整双链标记并闭合候选（光标落到插入文本之后） */
+  function insertWikiLink(title: string) {
+    if (!wikiHint) return
+    const ta = taRef.current
+    if (!ta) return
+    const pos = wikiHint.start
+    const cur = ta.selectionStart
+    const marked = body.slice(0, pos) + '[[' + title + ']] ' + body.slice(cur)
+    setBody(marked)
+    setWikiHint(null)
+    const cursor = pos + 2 + title.length + 2 + 1
+    requestAnimationFrame(() => {
+      ta.focus()
+      ta.setSelectionRange(cursor, cursor)
+    })
+  }
+
+  /** 候选浮层的键盘导航（hint 开着时拦截方向/回车/Esc） */
+  function onTaKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!wikiHint || wikiCandidates.length === 0) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setWikiHintIdx((i) => (i + 1) % wikiCandidates.length)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setWikiHintIdx((i) => (i - 1 + wikiCandidates.length) % wikiCandidates.length)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      insertWikiLink(wikiCandidates[wikiHintIdx]!.title)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setWikiHint(null)
+    }
+  }
   const taRef = useRef<HTMLTextAreaElement>(null)
   // 附件粘贴（R2 桌面先行）：图片 Ctrl+V 即存盘挂到本条；busy 防连粘
   const [attBusy, setAttBusy] = useState(false)
@@ -58,7 +125,6 @@ export function NoteEditor() {
   // 正文太短不找（<30 字没有可靠信号）；纯只读展示，点击跳转。
   // 抖动与光标纪律（0.1.23 实机反馈）：文本没变不重算、结果相同不 setState——
   // 每键入一次就全量扫描+重渲染会造成整屏闪烁
-  const allNotes = useNotes((s) => s.notes)
   const [related, setRelated] = useState<Array<ReturnType<typeof relatedNotes>[number]>>([])
   const relatedTextRef = useRef('')
   useEffect(() => {
@@ -84,6 +150,7 @@ export function NoteEditor() {
         schemaVersion: 1,
       } as unknown as Note
       setRelated(relatedNotes(draft, allNotes, 3))
+      setBacklinks(backlinksOf(draft as Note, allNotes))
     }, 300)
     return () => clearTimeout(t)
   }, [body, title, tagsText, allNotes, mode, noteIdInStore, note?.createdAt])
@@ -182,11 +249,18 @@ export function NoteEditor() {
     [updateNote],
   )
 
-  // 阅读态渲染（放在早退 return 之前：Hook 不得条件调用）
+  // 阅读态渲染（放在早退 return 之前：Hook 不得条件调用）。
+  // 双链预处理（0.1.29 项 51）：`[[标题]]` 先转 Markdown 链接（已匹配→跳转、未匹配→创建占位）
   const html = useMemo(
-    () => (mode === 'read' ? DOMPurify.sanitize(marked.parse(body, { async: false })) : ''),
-    [mode, body],
+    () =>
+      mode === 'read'
+        ? DOMPurify.sanitize(marked.parse(renderWikiLinks(body, allNotes), { async: false }))
+        : '',
+    [mode, body, allNotes],
   )
+
+  // 反链（0.1.29 项 51）：库里正文引用了本条标题的其他速记（随输入防抖刷新）
+  const [backlinks, setBacklinks] = useState<Note[]>([])
 
   /** 新速记：内容非空时首次创建，随后 replace 到真实 id 路由。
    *  note.id 兜底：路由切换会让壳层 ErrorBoundary 按 pathname 重挂组件（key 设计如此），
@@ -330,16 +404,40 @@ export function NoteEditor() {
         </button>
       </div>
       {mode === 'edit' ? (
+        <>
         <textarea
           ref={taRef}
           className="e-body"
           value={body}
-          placeholder={isDesktopApp() ? '想到什么写什么……（Markdown；截图可直接 Ctrl+V 存为附件）' : '想到什么写什么……（Markdown）'}
+          placeholder={isDesktopApp() ? '想到什么写什么……（Markdown；输入 [[ 可引用其他速记。截图可直接 Ctrl+V 存为附件）' : '想到什么写什么……（Markdown；截图可直接 Ctrl+V 存为附件）'}
           onChange={(e) => setBody(e.target.value)}
           onBlur={() => void flush()}
           onPaste={(e) => void onPasteImage(e)}
+          onKeyUp={(e) => updateWikiHint(e.currentTarget)}
+          onKeyDown={(e) => onTaKeyDown(e)}
+          onClick={() => setWikiHint(null)}
           aria-label="速记正文"
         />
+        {wikiHint && wikiCandidates.length > 0 && (
+          <div className="wiki-hint" data-testid="wiki-hint" role="listbox" aria-label="双链候选">
+            {wikiCandidates.map((n, i) => (
+              <button
+                key={n.id}
+                type="button"
+                role="option"
+                aria-selected={i === wikiHintIdx}
+                className={i === wikiHintIdx ? 'wiki-hint-item on' : 'wiki-hint-item'}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  insertWikiLink(n.title)
+                }}
+              >
+                {n.title || n.body.slice(0, 24)}
+              </button>
+            ))}
+          </div>
+        )}
+        </>
       ) : (
         <div className="e-body md-body" data-testid="note-preview" aria-label="渲染后的正文">
           {body.trim() ? (
@@ -365,6 +463,22 @@ export function NoteEditor() {
                 ✕
               </button>
             </span>
+          ))}
+        </div>
+      )}
+      {/* 反链（0.1.29 项 51）：库里正文引用了本条标题的其他速记（编辑态与阅读态都展示） */}
+      {backlinks.length > 0 && (
+        <div className="related-old" data-testid="backlinks">
+          <span className="related-hint">反链 {backlinks.length} 条——这些速记引用了本条：</span>
+          {backlinks.map((n) => (
+            <Link
+              key={n.id}
+              to={`/input/notes/${n.id}`}
+              className="related-item"
+              title={n.title || n.body.slice(0, 24)}
+            >
+              {n.title || n.body.slice(0, 24)} · {relTime(n.updatedAt || n.createdAt)}
+            </Link>
           ))}
         </div>
       )}

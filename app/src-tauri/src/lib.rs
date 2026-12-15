@@ -1,4 +1,5 @@
 mod attachments;
+mod clip_history;
 mod prefs;
 mod db;
 mod gateway;
@@ -11,12 +12,13 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-/// 全局热键状态：当前生效的轮盘/置顶/剪贴板速记快捷键（事件分发判断用）
+/// 全局热键状态：当前生效的轮盘/置顶/剪贴板速记/剪贴板历史快捷键（事件分发判断用）
 pub struct HotkeyState {
   pub wheel: Mutex<Option<Shortcut>>,
   #[cfg(windows)]
   pub topmost: Mutex<Option<Shortcut>>,
   pub capture: Mutex<Option<Shortcut>>,
+  pub clip: Mutex<Option<Shortcut>>,
 }
 
 /// 工具轮盘的全局呼出键（应用外任何地方可呼出）。默认 Windows Ctrl+Alt+Q / macOS ⌘+Option+Q；
@@ -70,7 +72,8 @@ fn parse_main_key(part: &str) -> Result<Code, String> {
     "f1" => Code::F1, "f2" => Code::F2, "f3" => Code::F3, "f4" => Code::F4,
     "f5" => Code::F5, "f6" => Code::F6, "f7" => Code::F7, "f8" => Code::F8,
     "f9" => Code::F9, "f10" => Code::F10, "f11" => Code::F11, "f12" => Code::F12,
-    _ => return Err(format!("全局键主键只支持字母/数字/F1–F12：{}", part)),
+    "`" => Code::Backquote,
+    _ => return Err(format!("全局键主键只支持字母/数字/F1–F12/反引号：{}", part)),
   };
   Ok(code)
 }
@@ -84,6 +87,7 @@ fn register_global_hotkeys(
   wheel: String,
   topmost: String,
   clipboard: String,
+  clip_history: String,
 ) -> Result<serde_json::Value, String> {
   let shortcuts = app.global_shortcut();
   shortcuts.unregister_all().map_err(|e| format!("注销旧键位失败：{}", e))?;
@@ -95,6 +99,10 @@ fn register_global_hotkeys(
   shortcuts
     .register(Shortcut::new(Some(cap_mods), cap_code))
     .map_err(|e| format!("注册剪贴板键位失败（可能被其他应用占用）：{}", e))?;
+  let (clip_mods, clip_code) = parse_hotkey_combo(&clip_history).map_err(|e| format!("剪贴板历史键位：{}", e))?;
+  shortcuts
+    .register(Shortcut::new(Some(clip_mods), clip_code))
+    .map_err(|e| format!("注册剪贴板历史键位失败（可能被其他应用占用）：{}", e))?;
   let mut topmost_label = String::new();
   #[cfg(windows)]
   {
@@ -106,6 +114,7 @@ fn register_global_hotkeys(
   }
   *state.wheel.lock().map_err(|_| "状态锁不可用")? = Some(Shortcut::new(Some(wheel_mods), wheel_code));
   *state.capture.lock().map_err(|_| "状态锁不可用")? = Some(Shortcut::new(Some(cap_mods), cap_code));
+  *state.clip.lock().map_err(|_| "状态锁不可用")? = Some(Shortcut::new(Some(clip_mods), clip_code));
   #[cfg(windows)]
   {
     let (topmost_mods, topmost_code) = parse_hotkey_combo(&topmost).map_err(|e| format!("置顶键位：{}", e))?;
@@ -113,7 +122,7 @@ fn register_global_hotkeys(
   }
   #[cfg(not(windows))]
   let _ = topmost;
-  Ok(serde_json::json!({ "wheel": display_combo(&wheel), "topmost": topmost_label, "clipboard": display_combo(&clipboard) }))
+  Ok(serde_json::json!({ "wheel": display_combo(&wheel), "topmost": topmost_label, "clipboard": display_combo(&clipboard), "clipHistory": display_combo(&clip_history) }))
 }
 
 /// 前端展示用：归一化串转显示格式（与 engine/keybinds displayCombo 一致）
@@ -434,6 +443,18 @@ fn wheel_dispatch_action(app: tauri::AppHandle, kind: String, target: String) ->
   }
 }
 
+/// 剪贴板历史浮层的呼出/收起（主窗 overlay 形态，0.1.29 项 49）：热键把主窗提到前台
+/// 并发 clip-open 事件（前端 overlay 打开）；已可见时再按热键 = 收起（toggle 语义）。
+fn toggle_clip_window(app: &tauri::AppHandle) {
+  let Some(w) = app.get_webview_window("main") else { return };
+  // 前端 overlay 的开合状态经 clip-open/clip-close 事件对称通知；Rust 侧只负责
+  // 主窗可见性与事件派发（不再维护独立窗）
+  let _ = w.show();
+  let _ = w.unminimize();
+  let _ = w.set_focus();
+  let _ = app.emit("clip-open", ());
+}
+
 /// 隐藏轮盘窗（前端点空白处/超时的关闭路径）
 #[tauri::command]
 fn wheel_hide(app: tauri::AppHandle) -> Result<(), String> {
@@ -451,6 +472,7 @@ pub fn run() {
       #[cfg(windows)]
       topmost: Mutex::new(None),
       capture: Mutex::new(None),
+      clip: Mutex::new(None),
     })
     // 剪贴板速记（系统工具台第二批）：全局热键读剪贴板入速记库
     .plugin(tauri_plugin_clipboard_manager::init())
@@ -488,6 +510,16 @@ pub fn run() {
             // 触发瞬间的前台窗口标题随事件下发，速记里标来源（2026-11-10 用户反馈）
             let from = system::foreground_window_title();
             let _ = app.emit("clipboard-capture", serde_json::json!({ "from": from }));
+            return;
+          }
+          let is_clip = state
+            .clip
+            .lock()
+            .map(|c| c.as_ref() == Some(shortcut))
+            .unwrap_or(false);
+          if is_clip {
+            // 剪贴板历史浮层：随时呼出（其他应用在前台也可用），有焦点小窗
+            toggle_clip_window(app);
             return;
           }
           let is_wheel = state
@@ -550,6 +582,12 @@ pub fn run() {
       let shared_gw = gateway::start(data_dir, app.handle().clone());
       app.manage(shared_gw);
 
+      // 剪贴板历史（0.1.29 项 49，Windows 专属）：前端轮询 + clip_read_current 深读形态
+      // （2026-12-14 定案）。监听线程的两种形态（消息窗/后台轮询）都会导致主窗挂起
+      // （事件 1002 Application Hang + 转储栈实锤），已全部移除——检测在前端定时
+      // clip_peek（一个 DWORD 读取），变化才 clip_read_current（async 线程池深读）。
+      // 无常驻线程、无隐藏窗口、无全局注册。
+
       // 工具轮盘：全局快捷键呼出（桌面版专属，网页版走命令面板）；macOS 默认 ⌘+Option，其余 Ctrl+Alt
       // 置顶窗口（系统工具台第一批，Windows）：默认 Ctrl+Alt+T，键位中心可改
       // 剪贴板速记（系统工具台第二批，全平台）：默认 Ctrl+Alt+V（macOS ⌘+Option+V），键位中心可改
@@ -580,6 +618,20 @@ pub fn run() {
       let cap_ok = app.global_shortcut().register(Shortcut::new(Some(cap_mods), Code::KeyV)).is_ok();
       if !cap_ok {
         hotkey_notes.push("剪贴板");
+      }
+      // 剪贴板历史浮层（0.1.29 项 49）：默认 Ctrl+`（对标 x-Hub），键位中心可改；
+      // 仅 Windows 注册（macOS 无监听实现，注册了也无内容来源）
+      #[cfg(windows)]
+      {
+        let clip_mods = Modifiers::CONTROL;
+        let clip_ok = app.global_shortcut().register(Shortcut::new(Some(clip_mods), Code::Backquote)).is_ok();
+        if !clip_ok {
+          hotkey_notes.push("剪贴板历史");
+        }
+        if let Some(s) = app.try_state::<HotkeyState>() {
+          *s.clip.lock().map_err(|_| "热键状态锁不可用")? =
+            Some(Shortcut::new(Some(clip_mods), Code::Backquote));
+        }
       }
       if let Some(s) = app.try_state::<HotkeyState>() {
         *s.wheel.lock().map_err(|_| "热键状态锁不可用")? =
@@ -653,6 +705,17 @@ pub fn run() {
       system::shell_bridge_install,
       wheel_dispatch_action,
       wheel_hide,
+      clip_history::set_clip_history_enabled,
+      clip_history::get_clip_history_enabled,
+      clip_history::clip_peek,
+      clip_history::clip_read_current,
+      clip_history::clip_image_read,
+      clip_history::clip_image_remove,
+      clip_history::clip_files_restore,
+      clip_history::clip_image_write_back,
+      clip_history::clip_text_restore,
+      clip_history::clip_file_read,
+      clip_history::clip_history_hide,
       isle::isle_restore,
       isle::isle_anchor_snap_top,
       isle::isle_body_drag_start,

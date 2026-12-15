@@ -97,7 +97,9 @@
   "bundle": {
     "createUpdaterArtifacts": true,
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -123,7 +125,9 @@
         "type": "embedBootstrapper"
       },
       "nsis": {
-        "languages": ["SimpChinese"],
+        "languages": [
+          "SimpChinese"
+        ],
         "displayLanguageSelector": false
       }
     },
@@ -138,7 +142,9 @@
         "https://pworkupdate-1306346848.cos.ap-chongqing.myqcloud.com/latest-cos.json",
         "https://github.com/LoganLink0/pwork/releases/latest/download/latest.json"
       ],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

@@ -14,9 +14,10 @@ rust-version = "1.90"
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-# 发布二进制瘦身：剥离符号 + 链接期优化 + 单元合并（0.1.13；panic 行为不动，避免改变错误语义）
+# 发布二进制：排查期临时关闭 strip 并带符号（2026-12-14 挂起定位用，定位完成后恢复 strip = true）
 [profile.release]
-strip = true
+strip = false
+debug = "limited"
 lto = true
 codegen-units = 1
 
@@ -43,8 +44,10 @@ tauri-plugin-process = "2"
 tauri-plugin-notification = "2"
 # 剪贴板速记（系统工具台第二批）：全局热键读剪贴板入速记库
 tauri-plugin-clipboard-manager = "2"
+# 剪贴板历史（0.1.29 项 49）：监听线程读到的 RGBA 图片编码 PNG 落盘（只开 png，控体积）
+image = { version = "0.25", default-features = false, features = ["png"] }
 # 主库文件化（08 设计 S2）：桌面版 SQLite 存储，bundled 自带编译无需系统库
 rusqlite = { version = "0.42", features = ["bundled"] }
 # 系统工具台（置顶窗口/拖拽松键检测等，Windows 专用 Win32 调用）
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_UI_Shell"] }

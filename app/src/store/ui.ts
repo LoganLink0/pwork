@@ -14,6 +14,8 @@ interface UiState {
   /** 最近一次回答完成的时间戳（0=无）：圆钮据此播放一次「答好了」轻点弹跳 */
   askDoneAt: number
   quickOpen: boolean
+  /** 剪贴板历史浮层（0.1.29 项 49，主窗 overlay 形态——与速记浮层同款） */
+  clipOpen: boolean
   theme: ThemePref
   prefs: Prefs
   openPalette: (via?: 'key' | 'littlep') => void
@@ -22,6 +24,8 @@ interface UiState {
   setAskDone: () => void
   openQuick: () => void
   closeQuick: () => void
+  openClip: () => void
+  closeClip: () => void
   setTheme: (pref: ThemePref) => void
   /** 显示设置改动：应用 CSS 变量 + 持久化 + 同步状态 */
   setPrefs: (patch: Partial<Prefs>) => void
@@ -37,6 +41,7 @@ export const useUi = create<UiState>((set) => ({
   askBusy: false,
   askDoneAt: 0,
   quickOpen: false,
+  clipOpen: false,
   theme: loadTheme(),
   prefs: loadPrefs(),
   openPalette: (via = 'key') => set({ paletteOpen: true, paletteVia: via }),
@@ -50,6 +55,11 @@ export const useUi = create<UiState>((set) => ({
     set({ quickOpen: true })
   },
   closeQuick: () => set({ quickOpen: false }),
+  openClip: () => {
+    useNotifyHub.getState().setOpen(false)
+    set({ clipOpen: true })
+  },
+  closeClip: () => set({ clipOpen: false }),
   setTheme: (pref) => {
     applyTheme(pref)
     saveTheme(pref)

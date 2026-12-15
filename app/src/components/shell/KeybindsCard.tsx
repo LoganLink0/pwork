@@ -27,9 +27,9 @@ export function KeybindsCard({ active }: { active: boolean }) {
       toast('error', `${displayCombo(combo)} 已被「${occupied?.label}」占用——先改走那个键位，或换个键`)
       return
     }
-    const isGlobalKey = action === 'wheel' || action === 'topmost' || action === 'clipboard'
+    const isGlobalKey = action === 'wheel' || action === 'topmost' || action === 'clipboard' || action === 'clipHistory'
     if (isGlobalKey && !wheelComboAllowed(combo)) {
-      toast('error', '全局键需要 Ctrl/Alt/Shift 组合键 + 字母/数字/F 键（单键会劫持其他应用的输入）')
+      toast('error', '全局键需要 Ctrl/Alt/Shift 组合键 + 字母/数字/F 键/反引号（单键会劫持其他应用的输入）')
       return
     }
     const next = { ...kb, [action]: combo }
@@ -37,7 +37,7 @@ export function KeybindsCard({ active }: { active: boolean }) {
     saveKeybinds(next)
     const label = KEYBIND_ACTIONS.find((a) => a.key === action)?.label ?? ''
     if (isDesktopApp() && isGlobalKey) {
-      invoke('register_global_hotkeys', { wheel: next.wheel, topmost: next.topmost, clipboard: next.clipboard })
+      invoke('register_global_hotkeys', { wheel: next.wheel, topmost: next.topmost, clipboard: next.clipboard, clipHistory: next.clipHistory })
         .then(() => toast('ok', `「${label}」已改为 ${displayCombo(combo)}，立即生效`))
         .catch((e: unknown) => toast('error', `配置已保存，但热键注册失败（可能被其他应用占用）：${e instanceof Error ? e.message : String(e)}`))
       return
@@ -53,7 +53,7 @@ export function KeybindsCard({ active }: { active: boolean }) {
         {/* 全局键=其他应用在前台也生效（与 commit 的 isGlobalKey 同一口径）；其余为应用内键位 */}
         <div className="help-cell" id="sec-keys-global">
           <p className="help-cell-title">全局键位</p>
-          {KEYBIND_ACTIONS.filter(({ key }) => key === 'wheel' || key === 'topmost' || key === 'clipboard').map(({ key, label, desc }) => (
+          {KEYBIND_ACTIONS.filter(({ key }) => key === 'wheel' || key === 'topmost' || key === 'clipboard' || key === 'clipHistory').map(({ key, label, desc }) => (
             <div className="set-row" key={key}>
               <label>{label}</label>
               <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{desc}</span>
@@ -85,7 +85,7 @@ export function KeybindsCard({ active }: { active: boolean }) {
         </div>
         <div className="help-cell" id="sec-keys-app">
           <p className="help-cell-title">应用内键位</p>
-          {KEYBIND_ACTIONS.filter(({ key }) => key !== 'wheel' && key !== 'topmost' && key !== 'clipboard').map(({ key, label, desc }) => (
+          {KEYBIND_ACTIONS.filter(({ key }) => key !== 'wheel' && key !== 'topmost' && key !== 'clipboard' && key !== 'clipHistory').map(({ key, label, desc }) => (
             <div className="set-row" key={key}>
               <label>{label}</label>
               <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>{desc}</span>

@@ -484,9 +484,10 @@
   container-type: inline-size;
 }
 .wheel-edit-ring {
-  /* 半径/格位尺寸变量化：默认 148/92（桌面正常宽），容器变窄时按 100cqw 联动收缩 */
-  --ring-r: min(148px, calc((100cqw - 104px) / 2));
-  --slot-size: min(92px, calc(100cqw * 0.22));
+  /* 半径/格位尺寸变量化：默认 200/108（桌面正常宽），容器变窄时按 100cqw 联动收缩；
+     2026-12-14 用户指认轮盘右侧空白过大——环放大占满编辑区（可读性+拖拽落点更大） */
+  --ring-r: min(200px, calc((100cqw - 120px) / 2));
+  --slot-size: min(108px, calc(100cqw * 0.26));
   position: relative;
   width: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);
   height: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);
@@ -577,7 +578,9 @@
 }
 .wheel-action-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  /* 2026-12-14 用户指认：列数过多导致卡窄、说明文字换行两三行且行尾留白——
+     最小列宽提到 300（一排 4 个），名称与说明同行放得下，一律不换行 */
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: var(--sp-2);
   max-height: 380px;
   overflow-y: auto;
@@ -592,6 +595,8 @@
   background: var(--surface);
   cursor: grab;
   user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
   transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
 .wheel-action-card:hover {
@@ -1306,5 +1311,187 @@ html[data-theme='light'] .anchor-word {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* 剪贴板历史浮层（0.1.29 项 49，主窗 overlay 形态）：速记浮层同款居中弹层，
+   420×560 卡片，遮罩点击空白处关闭（组件内 currentTarget 判定） */
+.clip-win {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+  z-index: 5;
+}
+.clip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.clip-search {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: var(--fs-sm);
+  background: var(--bg);
+  color: var(--ink);
+}
+.clip-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.clip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.clip-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 12px;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.clip-btn:hover {
+  border-color: var(--accent);
+}
+.clip-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.clip-empty {
+  margin-top: 40%;
+  padding: 0 24px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+  line-height: 1.8;
+}
+.clip-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.clip-row:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.clip-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.clip-kind {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.clip-kind-text { background: var(--m-input); }
+.clip-kind-files { background: var(--m-process); }
+.clip-kind-image { background: var(--m-review); }
+.clip-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.clip-text {
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip-imgrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.clip-imgrow img {
+  max-height: 44px;
+  max-width: 120px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+.clip-imgloading {
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+.clip-imgmeta {
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.clip-time {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+.clip-actions {
+  flex: none;
+  display: none;
+  gap: 4px;
+}
+.clip-row:hover .clip-actions,
+.clip-row:focus-visible .clip-actions {
+  display: inline-flex;
+}
+.clip-actions button {
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 3px 8px;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.clip-actions button:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.clip-foot {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  text-align: center;
+  padding-bottom: 2px;
 }
 

@@ -28,6 +28,7 @@ import { parseBookmarksHtml, importBookmarks } from '../modules/input/engine/boo
 import { parseMarkdownFiles, importMarkdownNotes } from '../modules/input/engine/markdownImport'
 import { importNoteAppData } from '../modules/input/engine/thirdpartyImport'
 import { queryStorageStatus, requestPersistence, humanBytes, type StorageStatus } from '../engine/storageHealth'
+import { clipHistoryEnabled, setClipHistoryEnabled, listClips, clearAll } from '../engine/clipHistory'
 import { rebuildMirror } from '../db/storage/mirror'
 import { loadNotifyConfig, saveNotifyConfig, type NotifyConfig } from '../engine/notify'
 import type { ImportResult } from '../db/backup'
@@ -139,6 +140,27 @@ export function Settings() {
       .catch(() => setLibToken(null))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 挂载取一次
   }, [])
+  // 剪贴板历史开关（0.1.29 项 49）：默认关（记录一切复制内容含密码，隐私敏感），
+  // 开启时同步 Rust 监听开关；清空走确认弹窗
+  const [clipOn, setClipOn] = useState(clipHistoryEnabled())
+  const [clipCount, setClipCount] = useState<number | null>(null)
+  useEffect(() => {
+    if (!isDesktopApp()) return
+    void listClips().then((items) => setClipCount(items.length)).catch(() => setClipCount(null))
+  }, [clipOn])
+  const toggleClipHistory = () => {
+    const next = !clipOn
+    setClipOn(next)
+    setClipHistoryEnabled(next)
+    toast(next ? 'ok' : 'info', next ? '已开始记录剪贴板——浮层热键在键位设置里改' : '已暂停记录剪贴板')
+  }
+  const clearClipHistory = async () => {
+    const yes = await confirmDialog({ title: '清空剪贴板历史？', body: '全部历史条目与图片文件会被删除，不可恢复。', danger: true, confirmLabel: '清空', cancelLabel: '取消' })
+    if (!yes) return
+    await clearAll()
+    setClipCount(0)
+    toast('ok', '剪贴板历史已清空')
+  }
   const downloadQuarantine = async () => {
     if (!quarInfo) return
     try {
@@ -876,6 +898,28 @@ export function Settings() {
             </div>
             </div>
           )}
+          {isDesktopApp() && (
+            <div className="help-cell" id="sec-data-clip">
+              <p className="help-cell-title">剪贴板历史</p>
+              <div className="set-row">
+                <label>记录剪贴板</label>
+                <span className="val" style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.8, color: 'var(--ink-faint)' }}>
+                  {clipOn
+                    ? `开启中——复制过的文字、文件、截图可按全局热键找回（现存 ${clipCount ?? 0} 条，上限 50 条自动淘汰最旧）`
+                    : '默认关闭。开启后复制的文字、文件、截图会留一份本地历史（热键 Ctrl+` 呼出浮层，键位设置里可改）'}
+                </span>
+                <button type="button" className={clipOn ? 'btn-ghost' : 'btn-primary'} style={{ flex: 'none' }} onClick={toggleClipHistory}>
+                  {clipOn ? '暂停记录' : '开启记录'}
+                </button>
+                <button type="button" className="btn-ghost" style={{ flex: 'none' }} disabled={(clipCount ?? 0) === 0} onClick={() => void clearClipHistory()}>
+                  清空历史
+                </button>
+              </div>
+              <p className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)', lineHeight: 1.8, margin: 0 }}>
+                注意：复制的密码等敏感内容也会被记录（本机存储，不进备份不进云端，上限 50 条）——用完记得清空。
+              </p>
+            </div>
+          )}
           <div className="help-cell" id="sec-data-status">
             <p className="help-cell-title">本机状态</p>
           {!isDesktopApp() && storage?.supported && (
@@ -1599,6 +1643,7 @@ export function Settings() {
                 { id: 'sec-data-import', label: '从其他工具导入' },
               )
               if (isDesktopApp()) sections.push({ id: 'sec-data-api', label: '外部接入' })
+              if (isDesktopApp()) sections.push({ id: 'sec-data-clip', label: '剪贴板历史' })
               sections.push({ id: 'sec-data-status', label: '本机状态' })
             } else if (tab === 'collect') {
               sections.push(

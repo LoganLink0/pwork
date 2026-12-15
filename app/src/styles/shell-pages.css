@@ -599,16 +599,12 @@
   flex-direction: column;
   gap: var(--sp-3);
 }
-/* 卡框即内容框（2026-12-14 用户指认修正）：此前卡框通栏、格子另限 720 居中，
-   卡与格子两层宽度差在卡内两侧留出空白带（键位设置页红框指认）；0.1.27 拍板
-   意图本就是「分组卡限宽 720」——卡本身限宽居中，格子填满卡框 */
-.set-card:has(.set-groups) {
-  max-width: 720px;
-  margin-inline: auto;
-  width: 100%;
-}
+/* 分组卡通栏（2026-12-14 用户指认再修正）：「卡限宽 720 居中」的实际效果是内容区
+   两侧留大片空白、与其他分类卡（通栏）视觉不统一——分组卡恢复通栏，格子与表单
+   填满卡框（与显示设置等通栏卡同形态） */
 .set-groups .help-cell {
   width: 100%;
+  max-width: none;
 }
 /* 帮助页快捷键：一行文字卡与两行文字卡跨行统一高度（2026-12-08 用户强调的格子统一共识，
    此前反馈未入档属漏账已补录交接文档）——卡内内容垂直居中 */
@@ -1263,5 +1259,35 @@
 /* 模块子页 Tab 条：桌面隐藏（窄屏媒体查询内显示） */
 .mobile-subtabs {
   display: none;
+}
+
+/* 双链候选浮层（0.1.29 项 51）：编辑态输入起始标记后弹出速记标题候选，
+   键盘上下选择、回车插入、Esc 关闭；候选项悬浮高亮与动作卡同语言 */
+.wiki-hint {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.wiki-hint-item {
+  text-align: left;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  background: var(--surface);
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wiki-hint-item.on,
+.wiki-hint-item:hover {
+  background: var(--bg);
+  color: var(--accent-text);
 }
 

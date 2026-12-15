@@ -9,6 +9,8 @@ import { QuickNote } from './components/shell/QuickNote'
 import { isDesktopApp } from './engine/platform'
 import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import { listen as tauriListen } from '@tauri-apps/api/event'
+import { pushFromEvent, clipHistoryEnabled } from './engine/clipHistory'
+import { ClipHistoryWindow } from './components/shell/ClipHistoryWindow'
 import { useUi } from './store/ui'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { GlobalShortcuts } from './components/shell/GlobalShortcuts'
@@ -275,7 +277,7 @@ export default function App() {
     if (isDesktopApp()) {
       const kb = loadKeybinds()
       track(
-        tauriInvoke<Record<string, string>>('register_global_hotkeys', { wheel: kb.wheel, topmost: kb.topmost, clipboard: kb.clipboard }).then((labels) => {
+        tauriInvoke<Record<string, string>>('register_global_hotkeys', { wheel: kb.wheel, topmost: kb.topmost, clipboard: kb.clipboard, clipHistory: kb.clipHistory }).then((labels) => {
           if (labels.wheel && labels.wheel.toUpperCase() !== 'CTRL+ALT+Q') toast('ok', `工具轮盘全局键已设为 ${labels.wheel}`)
         }),
         '注册全局热键',
@@ -511,6 +513,57 @@ export default function App() {
     }
   }, [])
 
+  // 桌面版：剪贴板历史入库（0.1.29 项 49，Windows 专属）——前端轮询形态（2026-12-14 定案，
+  // 后台监听线程会导致主窗挂起，见复盘 3.86）：每 1.5s 读一次系统剪贴板序号（一个 DWORD，
+  // 零成本），序号变化才走 clip_read_current 深读入库；开关关闭时只同步序号不入库
+  useEffect(() => {
+    if (!isDesktopApp()) return
+    let stopped = false
+    let lastSeq: number | null = null
+    const tick = async () => {
+      if (stopped) return
+      try {
+        const seq = await tauriInvoke<number>('clip_peek')
+        if (stopped) return
+        if (!clipHistoryEnabled()) {
+          lastSeq = seq
+          return
+        }
+        if (lastSeq !== null && seq !== lastSeq) {
+          const payload = await tauriInvoke<Record<string, unknown> | null>('clip_read_current')
+          if (stopped) return
+          if (payload) {
+            await pushFromEvent(payload as { kind?: string; text?: string; files?: unknown; path?: string; width?: number; height?: number; bytes?: number })
+          }
+        }
+        lastSeq = seq
+      } catch {
+        // 剪贴板被其他程序锁定等场景下一轮重试；实例未就绪时静默
+      }
+    }
+    void tick()
+    const timer = setInterval(() => void tick(), 1500)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [])
+
+  // 桌面版：热键呼出剪贴板历史浮层（Rust toggle 发 clip-open）与收起（clip-close）
+  useEffect(() => {
+    if (!isDesktopApp()) return
+    const unOpen = tauriListen('clip-open', () => {
+      useUi.getState().openClip()
+    }).catch(() => () => {})
+    const unClose = tauriListen('clip-close', () => {
+      useUi.getState().closeClip()
+    }).catch(() => () => {})
+    return () => {
+      void unOpen.then((fn) => fn())
+      void unClose.then((fn) => fn())
+    }
+  }, [])
+
   // 桌面版：外部接入写库（2.1 批）——其他项目 / 外部 AI 客户端经网关 /api/v1/library/* 提交写入，
   // 网关校验令牌与字段后发 library-write 事件，这里走既有 normalize/store 落库（与剪贴板速记同款通路）
   useEffect(() => {
@@ -603,6 +656,7 @@ export default function App() {
       <BottomNav />
       <CommandPalette />
       <QuickNote />
+      {isDesktopApp() && <ClipHistoryWindow />}
       {isDesktopApp() && <WheelActionSink />}
       {migrationPending && (
         <MigrationModal

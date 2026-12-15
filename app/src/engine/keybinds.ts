@@ -20,6 +20,7 @@ export interface Keybinds {
   wheel: string
   topmost: string
   clipboard: string
+  clipHistory: string
 }
 
 const ALL_KEYBIND_ACTIONS: { key: KeybindAction; label: string; desc: string }[] = [
@@ -30,14 +31,16 @@ const ALL_KEYBIND_ACTIONS: { key: KeybindAction; label: string; desc: string }[]
   { key: 'wheel', label: '工具轮盘', desc: '桌面版全局呼出（其他应用在前台也生效）' },
   { key: 'topmost', label: '置顶窗口', desc: '切换当前窗口置顶（Windows 专属——macOS 公开 API 不支持置顶其他应用的窗口）' },
   { key: 'clipboard', label: '剪贴板速记', desc: '把剪贴板内容一键存为速记（全局，看到就摘）' },
+  { key: 'clipHistory', label: '剪贴板历史', desc: '呼出剪贴板历史浮层（Windows 专属，设置 → 数据 里开启记录）' },
 ]
 
-/** 按平台导出：置顶为 Windows 专属能力，macOS 隐藏键位卡（避免用户改一个不存在的键） */
-export const KEYBIND_ACTIONS = ALL_KEYBIND_ACTIONS.filter((a) => a.key !== 'topmost' || !isMac())
+/** 按平台导出：置顶与剪贴板历史为 Windows 专属能力，macOS 隐藏键位卡（避免用户改一个不存在的键） */
+export const KEYBIND_ACTIONS = ALL_KEYBIND_ACTIONS.filter((a) => (a.key !== 'topmost' && a.key !== 'clipHistory') || !isMac())
 
 /** 平台默认键位：轮盘全局键 Windows 用 Ctrl，macOS 用 ⌘（键位中心 0.4-3 的 macOS 补全）；
  *  置顶（系统工具台）默认 Ctrl+Alt+T（Windows；macOS 对应实现在后续批次）；
- *  剪贴板速记（系统工具台第二批）默认 Ctrl+Alt+V（macOS ⌘+Option+V） */
+ *  剪贴板速记（系统工具台第二批）默认 Ctrl+Alt+V（macOS ⌘+Option+V）；
+ *  剪贴板历史（0.1.29 项 49）默认 Ctrl+`（Windows；macOS 无此能力） */
 export function defaultKeybinds(): Keybinds {
   return {
     quickNote: 'n',
@@ -47,6 +50,7 @@ export function defaultKeybinds(): Keybinds {
     wheel: isMac() ? 'meta+alt+q' : 'ctrl+alt+q',
     topmost: isMac() ? 'meta+ctrl+t' : 'ctrl+alt+t',
     clipboard: isMac() ? 'meta+alt+v' : 'ctrl+alt+v',
+    clipHistory: 'ctrl+`',
   }
 }
 
@@ -136,8 +140,8 @@ export function displayCombo(combo: string): string {
     .join('+')
 }
 
-/** 轮盘键允许的范围（Rust global-shortcut 侧只稳定支持字母/数字/F 键做主键）；meta/ctrl 均为合法修饰。顺序与 normalizeCombo 一致 */
+/** 轮盘键允许的范围（Rust global-shortcut 侧支持字母/数字/F 键/反引号做主键）；meta/ctrl 均为合法修饰。顺序与 normalizeCombo 一致 */
 export function wheelComboAllowed(combo: string): boolean {
-  const m = /^(ctrl\+)?(shift\+)?(meta\+)?(alt\+)?([a-z0-9]|f[1-9]|f1[0-2])$/.test(combo)
+  const m = /^(ctrl\+)?(shift\+)?(meta\+)?(alt\+)?([a-z0-9`]|f[1-9]|f1[0-2])$/.test(combo)
   return m && combo.includes('+') // 全局键必须是组合键——单字母会劫持一切输入
 }

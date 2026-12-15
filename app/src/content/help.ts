@@ -61,7 +61,7 @@ export interface Shortcut {
   keys: string
   desc: string
   /** 可自定义键位的动作名：渲染侧用键位配置的当前值替换 keys（0.4-3 键位中心） */
-  bind?: 'quickNote' | 'palette' | 'help' | 'settings' | 'wheel' | 'clipboard'
+  bind?: 'quickNote' | 'palette' | 'help' | 'settings' | 'wheel' | 'clipboard' | 'clipHistory'
 }
 
 export const SHORTCUTS: Shortcut[] = [
@@ -72,6 +72,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Esc', desc: '关闭浮层与面板' },
   { keys: 'Ctrl+Alt+Q', desc: '工具轮盘（桌面版全局呼出，可在 设置 → 键位设置 改）', bind: 'wheel' },
   { keys: 'Ctrl+Alt+V', desc: '剪贴板速记（桌面版全局：任何应用里复制后一键存为速记，可在 设置 → 键位设置 改）', bind: 'clipboard' },
+  { keys: 'Ctrl+`', desc: '剪贴板历史浮层（Windows 专属全局：找回刚才复制过的文字、文件、截图并回贴；需在 设置 → 数据 里开启记录，可在 键位设置 改）', bind: 'clipHistory' },
 ]
 
 export interface GlossaryEntry {
