@@ -16,10 +16,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static CLIP_ENABLED: AtomicBool = AtomicBool::new(false);
 
-pub fn clip_history_enabled() -> bool {
-  CLIP_ENABLED.load(Ordering::Relaxed)
-}
-
 #[tauri::command]
 pub fn set_clip_history_enabled(on: bool) {
   CLIP_ENABLED.store(on, Ordering::Relaxed);
