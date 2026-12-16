@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>剪藏到 PWORK</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; color: #2b2620; background: #faf7f0; }
+    h1 { font-size: 14px; margin: 0 0 10px; }
+    .field { margin-bottom: 10px; }
+    .label { font-size: 12px; color: #8a7f70; margin-bottom: 4px; }
+    input, textarea { width: 100%; box-sizing: border-box; border: 1px solid #d8d0c2; border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
+    textarea { resize: vertical; min-height: 52px; }
+    button { width: 100%; padding: 8px 0; border: none; border-radius: 6px; background: #a8471f; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #933e1a; }
+    .msg { margin-top: 8px; font-size: 12px; min-height: 16px; }
+    .ok { color: #2e7d43; }
+    .err { color: #b8443a; }
+    .hint { margin-top: 10px; font-size: 11px; color: #9a9083; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <h1>剪藏到 PWORK</h1>
+  <div class="field">
+    <div class="label">标题</div>
+    <input id="title" />
+  </div>
+  <div class="field">
+    <div class="label">备注（选中文本）</div>
+    <textarea id="content"></textarea>
+  </div>
+  <div class="field">
+    <div class="label">接入令牌（设置 → 数据管理 → 外部接入 可复制，保存一次即可）</div>
+    <input id="token" placeholder="32 位十六进制" />
+  </div>
+  <button id="clip">剪藏此页</button>
+  <div class="msg" id="msg"></div>
+  <div class="hint">写入本机 127.0.0.1:8788 网关 → PWORK 条目库「链接捕获」，重复链接自动跳过。只增不删。</div>
+  <script src="popup.js"></script>
+</body>
+</html>
