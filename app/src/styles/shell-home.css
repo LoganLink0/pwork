@@ -367,7 +367,8 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   padding: var(--sp-3);
-  align-self: start;
+  /* 与左列 2×2 底沿等高对齐（用户指认 2026-12-16：右栏下沿悬空不知道跟谁对齐） */
+  align-self: stretch;
 }
 .home-side-title {
   font-size: var(--fs-sm);

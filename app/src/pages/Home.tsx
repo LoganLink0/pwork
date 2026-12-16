@@ -146,7 +146,13 @@ export function Home() {
         <Link to="/input/digest" className="tile mark-input">
           <div className="t-label">信息日报</div>
           <div className="t-num">{digest.length} 条 · 2 分钟</div>
-          <div className="t-sub">每天最多 {config.topN} 条 · 按评分排序</div>
+          <div className="t-sub">
+            {(() => {
+              // 兴趣强相关预告（0.1.29 统一批，用户拍板 2026-12-16）：relevance≥0.68=兴趣词命中≥2
+              const strong = digest.filter((i) => i.score.relevance >= 0.68).length
+              return strong > 0 ? `其中 ${strong} 条命中你的兴趣词 · 按评分排序` : `每天最多 ${config.topN} 条 · 按评分排序`
+            })()}
+          </div>
           <span className="t-link">去扫读 →</span>
         </Link>
       ) : (
