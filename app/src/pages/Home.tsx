@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MODULE_NAV } from '../content/nav'
 import { Icon } from '../components/shell/icons'
 import { useUi } from '../store/ui'
 import { useNotes, todayNoteCount } from '../store/notes'
@@ -15,40 +14,8 @@ import { shouldRemindBackup, snoozeBackupReminder, getSnoozeDate } from '../engi
 import { readLastBackupAt } from '../engine/autoBackup'
 import { healthNotice, healthDismissedToday, dismissHealthToday, type HealthNotice } from '../engine/healthNotice'
 
-/** 输入模块卡的直达行（速记 = 我想到的；信源 = 网上来的） */
-function InputCardLinks({ noteCount, sourceCount, digestCount }: { noteCount: number; sourceCount: number; digestCount: number }) {
-  return (
-    <div className="m-links">
-      <Link className="m-link" to="/input/notes">
-        速记<span className="cnt">{noteCount} 条</span>
-      </Link>
-      <Link className="m-link" to="/input/digest">
-        信息日报<span className="cnt">{digestCount > 0 ? `${digestCount} 条` : sourceCount > 0 ? '去抓取' : '可用'}</span>
-      </Link>
-      <Link className="m-link" to="/input/sources">
-        信源<span className="cnt">{sourceCount} 个</span>
-      </Link>
-    </div>
-  )
-}
-
-function ReviewCardLinks({ count }: { count: number }) {
-  return (
-    <div className="m-links">
-      <Link className="m-link" to="/review">
-        复盘档案<span className="cnt">{count > 0 ? `${count} 份` : '空'}</span>
-      </Link>
-      <Link className="m-link" to="/review/new">
-        新建复盘<span className="cnt">开始 →</span>
-      </Link>
-      <Link className="m-link" to="/review/assets">
-        认知资产<span className="cnt">查看 →</span>
-      </Link>
-    </div>
-  )
-}
-
-/** 首页「今日」（PRD §4.2）：摘要瓦片 = 闭环状态一览；模块卡片 = 四模块直达 */
+/** 首页「今日」（PRD §4.2）：摘要瓦片 = 闭环状态一览；模块四卡已撤下（0.1.29 统一批
+ *  2026-12-16 用户指令：入口走左侧导航，首页右侧为「快速前往」导航栏） */
 export function Home() {
   const openQuick = useUi((s) => s.openQuick)
   const notes = useNotes((s) => s.notes)
@@ -100,11 +67,6 @@ export function Home() {
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 装配一次即可
   }, [])
-
-  const input = MODULE_NAV.find((m) => m.key === 'input')!
-  const process = MODULE_NAV.find((m) => m.key === 'process')!
-  const output = MODULE_NAV.find((m) => m.key === 'output')!
-  const review = MODULE_NAV.find((m) => m.key === 'review')!
 
   return (
     <section className="content-wide">
@@ -180,8 +142,10 @@ export function Home() {
         </div>
       )}
 
-      {/* 三瓦片按 PRD §4.2：Digest 已随 W2 点亮；待办/复盘为引导态，随 W3 点亮 */}
-      <div className="tiles">
+      {/* 主区（0.1.29 统一批重排）：左 2×2 状态卡（日报/待办/复盘/目标），右侧「快速前往」
+          导航栏（帮助页本页小节同款形态）——模块四卡的入口导航化，四卡区从首页撤下 */}
+      <div className="home-main">
+      <div className="home-tiles">
       {digest.length > 0 ? (
         <Link to="/input/digest" className="tile mark-input">
           <div className="t-label">信息日报</div>
@@ -239,12 +203,6 @@ export function Home() {
             <span className="t-link">开始第一次复盘 →</span>
           </Link>
         )}
-      </div>
-
-      {/* 目标与常用工具三栏并排（0.1.29 统一批，用户指令 2026-12-16：提升页面利用率——
-          原目标卡独占一行右侧空 2/3、常用工具再占一行；auto-fit 窄窗自动折列） */}
-      <div className="sec-title">目标与常用工具</div>
-      <div className="home-cols">
         {activeGoals.length > 0 ? (
           <Link to="/goals" className="tile mark-process">
             <div className="t-label">目标</div>
@@ -268,8 +226,20 @@ export function Home() {
             <span className="t-link">去立一个 →</span>
           </Link>
         )}
+      </div>
 
-        {/* 常用工具（R 批用户需求：PWORK 高频功能 + 常用站点直达，未来并入系统桌面应用） */}
+      <aside className="home-aside" aria-label="快速前往">
+        <div className="home-side-title">快速前往</div>
+        <Link className="home-side-link" to="/input/notes">输入 · 记下来</Link>
+        <Link className="home-side-link" to="/process">处理 · 加工</Link>
+        <Link className="home-side-link" to="/output">输出 · 成稿</Link>
+        <Link className="home-side-link" to="/review">回路 · 复盘</Link>
+        <button type="button" className="home-side-link" onClick={openQuick}>速记浮层 · N 唤起</button>
+      </aside>
+      </div>
+
+      <div className="sec-title">常用工具</div>
+      <div className="module-grid">
         {quickSites.length > 0 && (
           <>
             <div className="mcard mark-workspace">
@@ -312,65 +282,6 @@ export function Home() {
             </div>
           </>
         )}
-      </div>
-
-      <div className="sec-title">模块</div>
-      <div className="module-grid">
-        <div className={`mcard ${input.mark}`}>
-          <div className="m-head">
-            <span className="m-ico" aria-hidden><Icon name={input.icon} /></span>
-            <span className="m-name">{input.label}</span>
-          </div>
-          <div className="m-sub">捕获想法，进入后续处理</div>
-          <InputCardLinks noteCount={notes.length} sourceCount={activeSources} digestCount={digest.length} />
-        </div>
-
-        <div className={`mcard ${process.mark}`}>
-          <div className="m-head">
-            <span className="m-ico" aria-hidden><Icon name={process.icon} /></span>
-            <span className="m-name">{process.label}</span>
-          </div>
-          <div className="m-sub">工具箱 · 快速启动</div>
-          <div className="m-links">
-            <Link className="m-link" to="/process">
-              工具箱<span className="cnt">文字/音频/图片/视频</span>
-            </Link>
-            <Link className="m-link" to="/process">
-              快速启动<span className="cnt">常用站点直达 →</span>
-            </Link>
-          </div>
-        </div>
-
-        <div className={`mcard ${output.mark}`}>
-          <div className="m-head">
-            <span className="m-ico" aria-hidden><Icon name={output.icon} /></span>
-            <span className="m-name">{output.label}</span>
-          </div>
-          <div className="m-sub">周期成稿 · 听觉 · 分享</div>
-          <div className="m-links">
-            <Link className="m-link" to="/output/report">
-              周报导出<span className="cnt">HTML · PPT</span>
-            </Link>
-            <Link className="m-link" to="/output/research">
-              调研分析<span className="cnt">出稿 →</span>
-            </Link>
-            <Link className="m-link" to="/output/article">
-              文章草稿<span className="cnt">速记成文</span>
-            </Link>
-            <Link className="m-link" to="/output/read">
-              朗读音频<span className="cnt">通勤听 →</span>
-            </Link>
-          </div>
-        </div>
-
-        <div className={`mcard ${review.mark}`}>
-          <div className="m-head">
-            <span className="m-ico" aria-hidden><Icon name={review.icon} /></span>
-            <span className="m-name">{review.label}</span>
-          </div>
-          <div className="m-sub">引导式复盘 · 因果循环 · 认知资产</div>
-          <ReviewCardLinks count={reviewInfo?.count ?? 0} />
-        </div>
       </div>
 
       {loaded && recent.length > 0 && (
