@@ -544,9 +544,11 @@ pub fn run() {
       }
     }))
     .setup(|app| {
-      // 伴生窗运行时补 skipTaskbar（0.1.29 用户实测「任务栏两个窗口」2026-12-16）：
-      // tauri.conf 的 skipTaskbar:true 在本环境 Tauri 2.12 未生效——四窗创建即带
-      // WS_EX_APPWINDOW 出现在任务栏，运行时强制才是可靠手段
+      // 伴生窗彻底退出任务栏/Alt-Tab/分组预览（0.1.29 用户实测「任务栏两个窗口」
+      // 2026-12-16，Alt-Tab 里的伴生窗预览二次指认）：初始剥一次 WS_EX_APPWINDOW +
+      // ITaskbarList 双保险，交互线程内每 1.6 秒周期维持（tao 样式重算会写回，
+      // 见 isle.rs strip_all_companion_appwindow）
+      isle::strip_all_companion_appwindow(app.handle());
       for label in ["wheel", "isle", "isle-anchor", "palette"] {
         if let Some(w) = app.get_webview_window(label) {
           let _ = w.set_skip_taskbar(true);

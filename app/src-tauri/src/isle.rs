@@ -319,6 +319,36 @@ fn is_anchor_hidden(a: &tauri::WebviewWindow) -> bool {
   a.is_visible().map(|v| !v).unwrap_or(true)
 }
 
+/// 伴生窗剥 WS_EX_APPWINDOW（0.1.29 用户实测「任务栏/Alt-Tab 出现两个窗口」）：
+/// tao 创建顶层窗即加 APPWINDOW 且样式重算会写回（conf skipTaskbar 在本环境未生效），
+/// ITaskbarList::DeleteTab 只删底部按钮、Alt-Tab 与分组预览仍列——剥掉 APPWINDOW
+/// 才是彻底退出（TOOLWINDOW 位创建时已有，两者并存时 APPWINDOW 优先级更高）
+pub fn strip_all_companion_appwindow(app: &AppHandle) {
+  for label in ["wheel", "isle", "isle-anchor", "palette"] {
+    if let Some(w) = app.get_webview_window(label) {
+      if let Ok(hwnd) = w.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+          GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, SWP_FRAMECHANGED,
+          SWP_NOZORDER, SWP_NOSIZE, SWP_NOMOVE, WS_EX_APPWINDOW,
+        };
+        unsafe {
+          let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+          if ex & (WS_EX_APPWINDOW.0 as isize) != 0 {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_APPWINDOW.0 as isize));
+            let _ = SetWindowPos(
+              hwnd,
+              None,
+              0, 0, 0, 0,
+              SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
 /// 问小 P 独立窗可见性：打开期间锚点悬停呼出让路（呼出会抢焦点打断输入）
 fn palette_visible(app: &AppHandle) -> bool {
   app
@@ -491,10 +521,21 @@ pub fn spawn_anchor_interactor(app: AppHandle) {
     let mut last_expand: Option<std::time::Instant> = None;
     // 全屏避让检测的节流计数（40ms × 25 = 每秒检测一次）与上一轮全屏态
     let mut avoid_tick: u32 = 0;
+    // 伴生窗 APPWINDOW 剥除的节流计数（40ms × 40 = 约 1.6 秒一次，见下方调用点）
+    let mut taskbar_tick: u32 = 0;
     #[cfg(windows)]
     let mut last_fullscreen = false;
     loop {
       thread::sleep(std::time::Duration::from_millis(40));
+      // 伴生窗剥 WS_EX_APPWINDOW（任务栏/Alt-Tab/分组预览彻底退出——tao 样式重算
+      // 会把 APPWINDOW 写回，剥除需周期维持；只在含该位时才写，避免无谓重绘）
+      #[cfg(windows)]
+      {
+        taskbar_tick += 1;
+        if taskbar_tick % 40 == 0 {
+          strip_all_companion_appwindow(&app);
+        }
+      }
       // 全屏避让（0.1.29 项 44）：每秒检测一次前台是否全屏，翻转才动作
       // （全屏→岛全部隐藏；退全屏→锚点收回顶部收纳，保证「屏上有岛」）
       #[cfg(windows)]
