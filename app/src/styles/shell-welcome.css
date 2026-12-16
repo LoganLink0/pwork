@@ -483,11 +483,26 @@
   /* 容器查询锚点：环半径随卡片内容宽自适应（任意窗口宽度不再溢出） */
   container-type: inline-size;
 }
+/* 格位与可选动作并排（0.1.29 统一批）：环恢复适中尺寸，右侧空白由可选动作填充——
+   用户指认 2026-12-16：环放大后文字显小、右侧仍有空白，两栏布局才是空间的正确利用 */
+.wheel-cols {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.wheel-cols #sec-wheel-slots {
+  flex: none;
+  width: 360px;
+}
+.wheel-cols #sec-wheel-actions {
+  flex: 1;
+  min-width: 320px;
+}
 .wheel-edit-ring {
-  /* 半径/格位尺寸变量化：默认 200/108（桌面正常宽），容器变窄时按 100cqw 联动收缩；
-     2026-12-14 用户指认轮盘右侧空白过大——环放大占满编辑区（可读性+拖拽落点更大） */
-  --ring-r: min(200px, calc((100cqw - 120px) / 2));
-  --slot-size: min(108px, calc(100cqw * 0.26));
+  /* 半径/格位尺寸变量化：适中 148/92，容器变窄时按 100cqw 联动收缩 */
+  --ring-r: min(148px, calc((100cqw - 120px) / 2));
+  --slot-size: min(92px, calc(100cqw * 0.26));
   position: relative;
   width: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);
   height: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);

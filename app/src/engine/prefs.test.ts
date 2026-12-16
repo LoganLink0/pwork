@@ -15,9 +15,9 @@ describe('显示设置（prefs 引擎）', () => {
   })
 
   it('applyAndSavePrefs：写 CSS 变量 + 持久化；重开（loadPrefs）恢复', () => {
-    const next = applyAndSavePrefs({ fontScale: 1.25, readingWidth: 'narrow', fontFamily: 'serif' })
-    expect(next.fontScale).toBe(1.25)
-    expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.25')
+    const next = applyAndSavePrefs({ fontScale: 1.1, readingWidth: 'narrow', fontFamily: 'serif' })
+    expect(next.fontScale).toBe(1.1)
+    expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.1')
     expect(document.documentElement.style.getPropertyValue('--reading-width')).toBe('680px')
     expect(document.documentElement.style.getPropertyValue('--font-body-override')).toContain('Georgia')
     expect(loadPrefs()).toEqual(next)
@@ -35,8 +35,8 @@ describe('显示设置（prefs 引擎）', () => {
     expect(loadPrefs()).toEqual(DEFAULT_PREFS)
   })
 
-  it('三组选项清单完整（设置页分段控件数据源）', () => {
-    expect(FONT_SCALE_OPTIONS.map((o) => o.value)).toEqual([0.9, 1, 1.1, 1.25, 1.5])
+  it('三组选项清单完整（设置页分段控件数据源；125%/150% 已撤——固定布局扛不住，见 prefs.ts 注记）', () => {
+    expect(FONT_SCALE_OPTIONS.map((o) => o.value)).toEqual([0.9, 1, 1.1])
     expect(READING_WIDTH_OPTIONS.map((o) => o.value)).toEqual(['narrow', 'standard', 'wide'])
     expect(FONT_FAMILY_OPTIONS.map((o) => o.value)).toEqual(['system', 'serif', 'mono'])
   })

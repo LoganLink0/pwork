@@ -712,7 +712,7 @@ export function Settings() {
                 </button>
               ))}
             </div>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+            <span className="val val-block" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
               {autoBk.enabled
                 ? `到期后打开应用自动备份${isDesktopApp() ? '到应用数据目录的 backups 文件夹' : backupDirName ? `到「${backupDirName}」文件夹` : '到浏览器下载文件夹'}${autoBk.lastAt ? `（上次自动备份：${fmtLocal(autoBk.lastAt)}）` : '（还没备份过，下次打开应用时执行）'}`
                 : '本地优先应用，建议开启——数据只存在这台电脑上'}
@@ -889,7 +889,12 @@ export function Settings() {
               >
                 复制令牌
               </button>
-              <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
+            </div>
+            {/* 说明与令牌改上下关系（用户指认 2026-12-16：左右并排时令牌与「上面这串」文案
+                互相矛盾且说明文字被余宽压碎换行）——说明独占整行 */}
+            <div className="set-row">
+              <label aria-hidden />
+              <span className="val val-block" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
                 把上面这串令牌交给要接入的程序或 AI 助手，它就能往你的速记与待办里写内容（只增不删）——完整步骤见「帮助」页的「外部接入」
                 <details style={{ marginTop: 'var(--sp-2)' }}>
                   <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>接口地址与字段（给开发接入用）</summary>
@@ -962,7 +967,7 @@ export function Settings() {
                   清空历史
                 </button>
               </div>
-              <p className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)', lineHeight: 1.8, margin: 0 }}>
+              <p className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)', lineHeight: 1.8, margin: 0, opacity: 0.85 }}>
                 注意：复制的密码等敏感内容也会被记录（本机存储，不进备份不进云端，上限 50 条）——用完记得清空。
               </p>
             </div>

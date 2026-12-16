@@ -19,12 +19,12 @@ const KEY = 'pwork-prefs'
 
 export const DEFAULT_PREFS: Prefs = { fontScale: 1, readingWidth: 'standard', fontFamily: 'system' }
 
+// 档位上限 110%：界面按固定布局设计，125%/150% 下窄窗会文字竖排、卡错位
+// （用户实测 2026-12-16 指认）——做不到自适应排布就不开放更大档
 export const FONT_SCALE_OPTIONS: { value: FontScale; label: string }[] = [
   { value: 0.9, label: '小 90%' },
   { value: 1, label: '标准 100%' },
   { value: 1.1, label: '大 110%' },
-  { value: 1.25, label: '特大 125%' },
-  { value: 1.5, label: '超大 150%' },
 ]
 
 export const READING_WIDTH_OPTIONS: { value: ReadingWidth; label: string; px: number | null }[] = [

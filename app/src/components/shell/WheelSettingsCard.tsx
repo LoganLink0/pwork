@@ -85,7 +85,10 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
         )}
 
         {/* 格位与动作拆两格（对照稿）：HTML5 拖拽跨格子工作；wheel-dnd 保留为环的容器查询锚点
-            （环半径 100cqw 随格子宽自适应，容器变窄不再溢出） */}
+            （环半径 100cqw 随格子宽自适应，容器变窄不再溢出）。
+            0.1.29 统一批：两格并排（wheel-cols）——用户指认轮盘右侧大片空白（2026-12-16），
+            可选动作移到轮盘右侧填充，环恢复适中尺寸 */}
+        <div className="wheel-cols">
         <div className="help-cell" id="sec-wheel-slots">
           <p className="help-cell-title">轮盘格位</p>
           <div className="wheel-dnd">
@@ -184,6 +187,7 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
               轮盘在鼠标位置弹出、不夺焦点（系统工具形态）：点格位执行、点空白处关闭、热键再按一次关闭，12 秒无操作自动隐藏。呼出键 <kbd>{wheelLabelLive()}</kbd>（在左侧导航「键盘快捷键」分类可改）。
             </span>
           </div>
+        </div>
         </div>
       </div>
     </div>

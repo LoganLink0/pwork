@@ -315,6 +315,14 @@ fn is_anchor_hidden(a: &tauri::WebviewWindow) -> bool {
   a.is_visible().map(|v| !v).unwrap_or(true)
 }
 
+/// 问小 P 独立窗可见性：打开期间锚点悬停呼出让路（呼出会抢焦点打断输入）
+fn palette_visible(app: &AppHandle) -> bool {
+  app
+    .get_webview_window("palette")
+    .map(|p| p.is_visible().unwrap_or(false))
+    .unwrap_or(false)
+}
+
 /// 全屏避让（0.1.29 项 44）：前台窗口全屏覆盖时自动隐藏岛，退全屏收回顶部收纳。
 /// 默认开；设置卡开关（isle_set_avoid_fullscreen）可关。检测在既有交互线程内
 /// 低频执行（每秒一次），全屏状态翻转才动作，平时零成本。
@@ -546,8 +554,9 @@ pub fn spawn_anchor_interactor(app: AppHandle) {
       }
       if inside && !down {
         // 悬停积累 280ms → 呼出（快速划过不呼出；冷却期内不重复呼出；
-        // 落位抑制期内积累清零——刚收纳的锚点恰在光标下，见 EXPAND_SUPPRESS 注记）
-        if expand_suppressed() {
+        // 落位抑制期内积累清零——刚收纳的锚点恰在光标下，见 EXPAND_SUPPRESS 注记）；
+        // 问小 P 独立窗（palette）打开期间不呼出——呼出会抢焦点打断输入
+        if expand_suppressed() || palette_visible(&app) {
           hover_since = None;
           continue;
         }
@@ -983,6 +992,16 @@ pub fn isle_note_goto(app: AppHandle, path: String) -> Result<(), String> {
 /// 不唤醒主窗；窗位=光标所在显示器顶部居中（上缘下 14% 屏高），带焦点供直接输入。
 #[tauri::command]
 pub fn isle_open_palette(app: AppHandle) -> Result<(), String> {  let Some(p) = app.get_webview_window("palette") else { return Ok(()) };
+  // Spotlight 打开期间岛退出屏上交互：停监视、藏本体、锚点回收纳态——否则监视线程的
+  // 收回流程（光标不在本体窗满 1 秒）会让锚点窗 show 抢焦点，palette 窗失焦触发
+  // window blur 自关（用户实测 2026-12-16：呼出后点击窗口 1~2 秒即自关，确认框弹不出）
+  WATCH_ENABLED.store(false, Ordering::SeqCst);
+  if let Some(b) = body_window(&app) {
+    let _ = b.hide();
+  }
+  if let Some(a) = anchor_window(&app) {
+    restore_anchor_show(&a);
+  }
   let cursor = app.cursor_position().unwrap_or(tauri::PhysicalPosition::new(0.0, 0.0));
   let monitor = app
     .monitor_from_point(cursor.x, cursor.y)
