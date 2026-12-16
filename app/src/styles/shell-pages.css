@@ -606,6 +606,17 @@
   width: 100%;
   max-width: none;
 }
+/* 卡级两栏（0.1.29 统一批，用户认可 2026-12-16：成对卡片语义相近、内容量均衡时并排——
+   AI 设置的连接与代理权限、通知设置的提醒项与通知桥）。与 0.1.27「分组卡放弃双列」共识的
+   关系：那是行级双列挤窄说明列的教训，本方案是卡级并排、卡内 set-row 布局与单列卡完全
+   一致（说明行走 val-block 整行），不复现窄条瀑布；auto-fit 单卡占满、双卡各半、窄窗折列 */
+.settings-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--sp-3);
+  align-items: start;
+  width: 100%;
+}
 /* 帮助页快捷键：一行文字卡与两行文字卡跨行统一高度（2026-12-08 用户强调的格子统一共识，
    此前反馈未入档属漏账已补录交接文档）——卡内内容垂直居中 */
 .help-grid-kbd .help-cell {

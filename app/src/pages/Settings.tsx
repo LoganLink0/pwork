@@ -1274,6 +1274,7 @@ export function Settings() {
             </div>
           </div>
           </div>
+          <div className="settings-cols">
           {ai.mode === 'llm' && (
             <div className="help-cell" id="sec-ai-conn">
               <p className="help-cell-title">连接与密钥</p>
@@ -1501,6 +1502,7 @@ export function Settings() {
             </div>
           )}
           <AgentSection active={tab === 'ai'} />
+          </div>
         </div>
       </div>
 
@@ -1514,6 +1516,7 @@ export function Settings() {
         <h2>通知设置</h2>
         <div className="desc">应用不在眼前时，把要紧事送到系统通知。每类每天最多提醒一次，不会变成噪音。</div>
         <div className="set-body set-groups">
+          <div className="settings-cols">
           <div className="help-cell" id="sec-notify-items">
             <p className="help-cell-title">提醒项</p>
           {([
@@ -1592,6 +1595,7 @@ export function Settings() {
             </div>
             </div>
           )}
+          </div>
           <div className="help-cell help-span-full">
           <div className="set-row">
             <label>说明</label>
