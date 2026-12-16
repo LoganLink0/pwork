@@ -143,6 +143,10 @@ fn place_at(w: &tauri::WebviewWindow, x: i32, y: i32) {
 fn unminimize_anchor(a: &tauri::WebviewWindow) {
   if a.is_minimized().unwrap_or(false) {
     let _ = a.unminimize();
+    // SW_RESTORE 在 Windows 上会重置窗口扩展样式：剥掉 skipTaskbar 写入的
+    // WS_EX_TOOLWINDOW、补上 WS_EX_APPWINDOW——锚点窗从此出现在任务栏
+    // （用户实测 2026-12-16「任务栏两个窗口」），恢复后立即补回 skipTaskbar
+    let _ = a.set_skip_taskbar(true);
   }
 }
 

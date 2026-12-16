@@ -544,6 +544,14 @@ pub fn run() {
       }
     }))
     .setup(|app| {
+      // 伴生窗运行时补 skipTaskbar（0.1.29 用户实测「任务栏两个窗口」2026-12-16）：
+      // tauri.conf 的 skipTaskbar:true 在本环境 Tauri 2.12 未生效——四窗创建即带
+      // WS_EX_APPWINDOW 出现在任务栏，运行时强制才是可靠手段
+      for label in ["wheel", "isle", "isle-anchor", "palette"] {
+        if let Some(w) = app.get_webview_window(label) {
+          let _ = w.set_skip_taskbar(true);
+        }
+      }
       // 胶囊岛锚点交互线程：悬停呼出/按住拖动全在 Rust 轮询+低级鼠标钩子驱动
       // （WebView2 对经历隐藏循环的窗不再派发 mousedown——实测，页面侧交互不可靠）
       isle::spawn_anchor_interactor(app.handle().clone());
