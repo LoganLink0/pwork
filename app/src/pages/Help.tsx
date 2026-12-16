@@ -190,15 +190,9 @@ export function Help() {
           <div className="help-cell help-span-full" id="sec-feedback">
             <div className="notice" style={{ borderLeftColor: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }} data-testid="feedback-notice">
               <span style={{ flex: 1, minWidth: 0 }}>
-                这里没有你要的答案？<a href="https://github.com/LoganLink0/pwork/discussions" target="_blank" rel="noreferrer noopener">去 Discussions 发帖</a>（设置 → 数据管理 可导出错误日志附上），或在微信群直接说——「PWORK 内测群」二维码在右边，点击放大后扫码进群。
+                这里没有你要的答案？<a href="https://github.com/LoganLink0/pwork/discussions" target="_blank" rel="noreferrer noopener">去 Discussions 发帖</a>（设置 → 数据管理 可导出错误日志附上）。
+                {/* 2026-11-06 挂的内测群二维码 11-13 已过期（TODO 记录），等用户提供新二维码后再挂回 */}
               </span>
-              <img
-                src={`${import.meta.env.BASE_URL}assets/wechat-group.png`}
-                alt="PWORK 内测群微信群二维码"
-                style={{ width: 64, height: 64, flex: 'none', cursor: 'zoom-in', border: '1px solid var(--line)', borderRadius: 'var(--r-sm)' }}
-                title="点击放大扫码"
-                onClick={() => setZoomImg(`${import.meta.env.BASE_URL}assets/wechat-group.png`)}
-              />
             </div>
           </div>
           {GROUP_ORDER.map((group) => {
