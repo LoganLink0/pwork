@@ -677,6 +677,11 @@ pub fn isle_restore(app: AppHandle, mode: String, x: Option<i32>, y: Option<i32>
 /// 右缘：横条右缘 = 锚点左缘 - 间隙。展开后钳横条完整可见。
 /// 呼出的语义=必可见（补 show）。锚点窗隐藏（区域由本体接管）。
 fn expand_body_at(app: &AppHandle) -> Result<(), String> {
+  // 问小 P 独立窗打开期间一律不展开本体（展开会 set_focus 抢焦点→palette blur 自关；
+  // 用户实测 2026-12-16：问小 P 输入后「正在思考中」即自关——活动跃迁自动呼出所害）
+  if palette_visible(app) {
+    return Ok(());
+  }
   let Some(a) = anchor_window(app) else { return Ok(()) };
   let Some(b) = body_window(app) else { return Ok(()) };
   unminimize_anchor(&a);

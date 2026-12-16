@@ -71,7 +71,7 @@ export function DatePicker({ value, onChange, placeholder, ariaLabel, title, sty
     <div ref={rootRef} className="ui-select" style={style} onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
-        className={`ui-select-trigger${value ? '' : ' empty'}`}
+        className={`ui-select-trigger${value ? '' : ' ui-select-empty'}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={ariaLabel}

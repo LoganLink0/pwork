@@ -263,7 +263,9 @@ textarea {
 .ui-select-trigger:hover {
   border-color: var(--accent);
 }
-.ui-select-trigger.empty {
+/* 空态类用 ui-select- 前缀——裸 .empty 撞仓库既有全局空态规则（padding: var(--sp-7)
+   var(--sp-5)），曾把日期触发器撑到 120px 高（2026-12-16 用户实测） */
+.ui-select-trigger.ui-select-empty {
   color: var(--ink-faint);
 }
 .ui-select-caret {
