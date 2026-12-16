@@ -145,7 +145,10 @@ textarea {
   color: #fff;
   border: none;
   border-radius: var(--r-sm);
-  padding: 8px var(--sp-4);
+  /* 收紧（0.1.29 统一批，用户指认按钮留白大于文字显松垮）：8px 24px → 6px 16px，
+     高 34→30px，点击热区仍达标；确认弹窗的放大版不受此影响 */
+  padding: 6px 16px;
+  line-height: 1.4;
   font-size: var(--fs-sm);
   font-weight: 600;
   display: inline-flex;
@@ -175,7 +178,8 @@ textarea {
   color: var(--ink-soft);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
-  padding: 7px var(--sp-4);
+  padding: 5px 16px;
+  line-height: 1.4;
   font-size: var(--fs-sm);
   display: inline-flex;
   align-items: center;

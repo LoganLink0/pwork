@@ -346,6 +346,21 @@
   margin-bottom: var(--sp-4);
 }
 
+/* 目标与常用工具三栏并排（0.1.29 统一批，用户指令 2026-12-16：提升今日页利用率）——
+   固定三列等分；窄窗（≤1100px）折单列，卡片保持可读宽度 */
+.home-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: stretch;
+  margin-bottom: var(--sp-6);
+}
+@media (max-width: 1100px) {
+  .home-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 .module-grid {
   display: grid;
   /* auto-fill 自适应：宽幅主列变窄时自动减列，卡片保持可读宽度不压扁（2026-11-17 实机反馈） */

@@ -241,8 +241,10 @@ export function Home() {
         )}
       </div>
 
-      <div className="sec-title">目标</div>
-      <div className="tiles" style={{ marginBottom: 'var(--sp-6)' }}>
+      {/* 目标与常用工具三栏并排（0.1.29 统一批，用户指令 2026-12-16：提升页面利用率——
+          原目标卡独占一行右侧空 2/3、常用工具再占一行；auto-fit 窄窗自动折列） */}
+      <div className="sec-title">目标与常用工具</div>
+      <div className="home-cols">
         {activeGoals.length > 0 ? (
           <Link to="/goals" className="tile mark-process">
             <div className="t-label">目标</div>
@@ -266,13 +268,10 @@ export function Home() {
             <span className="t-link">去立一个 →</span>
           </Link>
         )}
-      </div>
 
-      {/* 常用工具（R 批用户需求：PWORK 高频功能 + 常用站点直达，未来并入系统桌面应用） */}
-      {quickSites.length > 0 && (
-        <>
-          <div className="sec-title">常用工具</div>
-          <div className="module-grid">
+        {/* 常用工具（R 批用户需求：PWORK 高频功能 + 常用站点直达，未来并入系统桌面应用） */}
+        {quickSites.length > 0 && (
+          <>
             <div className="mcard mark-workspace">
               <div className="m-head">
                 <span className="m-ico" aria-hidden><Icon name="zap" /></span>
@@ -311,9 +310,9 @@ export function Home() {
                 </Link>
               </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
 
       <div className="sec-title">模块</div>
       <div className="module-grid">
