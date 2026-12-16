@@ -81,11 +81,35 @@ function checkRange(base) {
 /* ---------- 说明模式：声称截图验证必须有图片入库 ---------- */
 function checkCommitMsg(msgFile) {
   const msg = fs.readFileSync(msgFile, 'utf8').replace(/\r$/, '');
-  if (!CLAIM_RE.test(msg)) return;
-  const imgs = git('diff --cached --name-only').split('\n').filter(f => IMG_RE.test(f));
-  if (imgs.length === 0) {
-    fail('提交说明声称「' + (msg.match(CLAIM_RE) || ['截图验证'])[0] + '」，但本次没有任何图片文件入库。' +
-      '真实屏幕证据必须以图片文件入库（建议 .github/screenshots/）；CDP/渲染器内部帧截图不算证据。');
+  const staged = git('diff --cached --name-only').split('\n').filter(Boolean);
+
+  /* 既有检查：声称截图验证必须有图片入库 */
+  if (CLAIM_RE.test(msg)) {
+    const imgs = staged.filter(f => IMG_RE.test(f));
+    if (imgs.length === 0) {
+      fail('提交说明声称「' + (msg.match(CLAIM_RE) || ['截图验证'])[0] + '」，但本次没有任何图片文件入库。' +
+        '真实屏幕证据必须以图片文件入库（建议 .github/screenshots/）；CDP/渲染器内部帧截图不算证据。');
+    }
+  }
+
+  /* 2026-12-16 新增（问小P自关事故）：窗口/浮层/呼出链路改动 + 声称验证 →
+     必须声明「入口路径：」——只从主窗 API 直调的验证曾漏掉岛呼出整条链（1~2 秒自关） */
+  const winRe = /(isle|palette|wheel|clip|IsleWindow|PaletteWindow|WheelSettings|ClipHistory|浮层|呼出|岛)/;
+  const touchedWindow = staged.some(f => winRe.test(f));
+  const claimsVerify = /(真机|验证|断言|PASS)/.test(msg);
+  if (touchedWindow && claimsVerify && !msg.includes('入口路径')) {
+    fail('本批触及窗口/浮层/呼出链路（' +
+      staged.filter(f => winRe.test(f)).slice(0, 3).join('、') +
+      '）且声称验证，但提交说明没有「入口路径：」声明。窗口类验收必须覆盖用户实际入口' +
+      '（岛锚点悬停/轮盘/快捷键），只从主窗 API 直调的验证不算数——在提交说明写明验证走的入口。');
+  }
+
+  /* 2026-12-16 新增（样式问题反复复发）：样式改动 → 必须含「设计自查：」五项逐项结论 */
+  const touchedStyle = staged.some(f => f.endsWith('.css'));
+  if (touchedStyle && !msg.includes('设计自查')) {
+    fail('本批含 .css 样式改动，但提交说明没有「设计自查：」段。五项逐项过：' +
+      '对齐（行内元素中心一致）、换行（文字放得下不折行）、字号与档位（固定布局不开放放大档）、' +
+      '文本分层（不同用途文本有颜色/字号区分）、入口（新功能三步可达）。');
   }
 }
 
