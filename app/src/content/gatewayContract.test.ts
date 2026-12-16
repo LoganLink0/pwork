@@ -12,7 +12,7 @@ const REPO = join(__dirname, '..', '..', '..') // content → src → app → �
 
 const GATEWAY_RS = join(REPO, 'app', 'src-tauri', 'src', 'gateway.rs')
 const MCP_MJS = join(REPO, 'tools', 'pwork-mcp.mjs')
-const SETTINGS_TSX = join(REPO, 'app', 'src', 'pages', 'Settings.tsx')
+const ACCESS_DOC_TS = join(REPO, 'app', 'src', 'content', 'accessDoc.ts')
 
 describe('网关库接口跨层契约（/api/v1/library/*）', () => {
   const read = (p: string) => readFileSync(p, 'utf8')
@@ -34,10 +34,11 @@ describe('网关库接口跨层契约（/api/v1/library/*）', () => {
     expect(mjs).not.toContain("'/api/library/")
   })
 
-  it('设置页文案与网关路径一致', () => {
-    const tsx = read(SETTINGS_TSX)
-    expect(tsx).toContain('/api/v1/library/notes')
-    expect(tsx).toContain('/api/v1/library/tasks')
-    expect(tsx).not.toContain('/api/library/notes')
+  it('设置页一键复制的接入说明与网关路径一致（0.1.29：文档改「发给 AI 助手」形态，不再铺开在界面）', () => {
+    const doc = read(ACCESS_DOC_TS)
+    expect(doc).toContain('/api/v1/library/notes')
+    expect(doc).toContain('/api/v1/library/tasks')
+    expect(doc).toContain('/api/v1/library/items')
+    expect(doc).not.toContain('/api/library/notes')
   })
 })

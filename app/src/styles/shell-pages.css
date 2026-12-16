@@ -1312,3 +1312,26 @@
   color: var(--accent-text);
 }
 
+
+/* 终端示例框（0.1.29 统一批，用户参照图 2026-12-16）：Shell 通知桥用法以代码框呈现，
+   替代大段解释文字 */
+.term-demo {
+  margin: var(--sp-2) 0 0 130px;
+  padding: 10px 14px;
+  background: #26221d;
+  border-radius: var(--r-md);
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: var(--fs-xs);
+  line-height: 1.9;
+  color: #d6cec2;
+}
+.term-demo .t-p {
+  color: #7fb069;
+  margin-right: 6px;
+}
+.term-demo .t-op {
+  color: #e0a458;
+}
+.term-demo .t-cm {
+  color: #857a6d;
+}

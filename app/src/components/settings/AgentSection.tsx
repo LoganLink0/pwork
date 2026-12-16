@@ -63,7 +63,7 @@ export function AgentSection({ active }: { active: boolean }) {
             </button>
           ))}
         </div>
-        <span className="val">{TIER_OPTIONS.find((t) => t.id === tier)?.desc}；AI 执行过的操作都记在下方留痕里</span>
+        <span className="val val-block">{TIER_OPTIONS.find((t) => t.id === tier)?.desc}；AI 执行过的操作都记在下方留痕里</span>
       </div>
       <div className="set-row">
         <label>操作留痕</label>

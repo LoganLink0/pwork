@@ -21,7 +21,7 @@ import { fmtLocal, monthLocal } from '../engine/datetime'
 import { listErrors, clearErrors, formatErrorLog, recordError, type ErrorKind } from '../engine/errorLog'
 import { loadAutoBackup, saveAutoBackup, readLastBackupAt, writeLastBackupAt, customBackupDirSupported, pickBackupDir, clearBackupDir, getBackupDirName } from '../engine/autoBackup'
 import { isDesktopApp } from '../engine/platform'
-import { clipBookmarklet } from '../engine/clipBookmarklet'
+import { accessDoc } from '../content/accessDoc'
 import { AgentSection } from '../components/settings/AgentSection'
 import { invoke } from '@tauri-apps/api/core'
 import { checkForUpdate, downloadAndInstall, restartToUpdate, humanSize, type UpdateState } from '../engine/updater'
@@ -869,84 +869,49 @@ export function Settings() {
           {isDesktopApp() && (
             <div className="help-cell" id="sec-data-api">
               <p className="help-cell-title">外部接入</p>
-            <div className="set-row">
-              <label>外部接入</label>
-              <span className="val" style={{ fontSize: 'var(--fs-xs)', fontFamily: 'Cascadia Code, Consolas, monospace', userSelect: 'all' }}>
-                {libToken ?? '读取中…'}
-              </span>
-              <button
-                type="button"
-                className="btn-ghost"
-                style={{ flex: 'none' }}
-                title="复制接入令牌到剪贴板"
-                onClick={() => {
-                  if (!libToken) return
-                  void navigator.clipboard
-                    .writeText(libToken)
-                    .then(() => toast('ok', '接入令牌已复制'))
-                    .catch(() => toast('error', '复制失败——请手动选中复制'))
-                }}
-              >
-                复制令牌
-              </button>
-            </div>
-            {/* 说明与令牌改上下关系（用户指认 2026-12-16：左右并排时令牌与「上面这串」文案
-                互相矛盾且说明文字被余宽压碎换行）——说明独占整行 */}
-            <div className="set-row">
-              <label aria-hidden />
-              <span className="val val-block" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
-                把上面这串令牌交给要接入的程序或 AI 助手，它就能往你的速记与待办里写内容（只增不删）——完整步骤见「帮助」页的「外部接入」
-                <details style={{ marginTop: 'var(--sp-2)' }}>
-                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>接口地址与字段（给开发接入用）</summary>
-                  <div style={{ paddingTop: 'var(--sp-2)', lineHeight: 1.9 }}>
-                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/notes</code>
-                    <br />
-                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/tasks</code>
-                    <br />
-                    <code style={{ userSelect: 'all' }}>POST http://127.0.0.1:8788/api/v1/library/items</code>
-                    <br />
-                    请求头 Authorization: Bearer 令牌（或 X-PWORK-Token）；notes 传 {'{body, title?, tags?}'}，tasks 传 {'{title, due?, recurrenceDays?}'}，items 传 {'{url, title?, author?, description?, content?}'}；
-                    MCP 客户端命令：<code>node 安装目录/mcp/pwork-mcp.mjs</code>（安装器已自带，含网页剪藏工具）
-                  </div>
-                </details>
-                <details style={{ marginTop: 'var(--sp-2)' }}>
-                  <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>浏览器剪藏（书签脚本）</summary>
-                  <div style={{ paddingTop: 'var(--sp-2)', lineHeight: 1.9 }}>
-                    把下面的链接拖到浏览器书签栏；在任意网页上点这个书签，当前页的地址、标题、描述和选中的文字就送进条目库的「链接捕获」，重复链接自动跳过。拖不动就点「复制脚本」新建书签粘贴。
-                    <div style={{ marginTop: 'var(--sp-2)', display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                      {libToken && (
-                        <a
-                          // React 19 渲染层硬拦 javascript: 形态的 href（替换为 throw 占位）——
-                          // 书签脚本必须以 javascript: 形态存在于书签栏，挂载后直接写 DOM 属性
-                          ref={(el) => {
-                            if (el) el.setAttribute('href', clipBookmarklet(libToken))
-                          }}
-                          onClick={(e) => e.preventDefault()}
-                          title="按住拖到浏览器书签栏"
-                          style={{ textDecoration: 'none', userSelect: 'none' }}
-                          className="btn-ghost"
-                        >
-                          剪藏到 PWORK
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => {
-                          if (!libToken) return
-                          void navigator.clipboard
-                            .writeText(clipBookmarklet(libToken))
-                            .then(() => toast('ok', '书签脚本已复制——在浏览器新建书签，地址粘贴这段脚本'))
-                            .catch(() => toast('error', '复制失败——请手动选中复制'))
-                        }}
-                      >
-                        复制脚本
-                      </button>
-                      <span style={{ color: 'var(--ink-faint)' }}>（脚本内含你的接入令牌，别发给别人）</span>
-                    </div>
-                  </div>
-                </details>
-              </span>
+            {/* 令牌、说明、接入文档按钮同组亲密排布（用户指认 2026-12-16 亲密原则：说明紧贴令牌，
+                与后续分组拉开）；书签脚本 details 删除——插件形态（extension/）已替代；
+                开发接口文档不再铺开，整份 Markdown 一键复制发给 AI 助手 */}
+            <div className="set-row" style={{ rowGap: 'var(--sp-1)', alignItems: 'flex-start' }}>
+              <label style={{ paddingTop: 2 }}>外部接入</label>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', gap: 'var(--sp-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span className="val" style={{ fontSize: 'var(--fs-xs)', fontFamily: 'Cascadia Code, Consolas, monospace', userSelect: 'all' }}>
+                    {libToken ?? '读取中…'}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ flex: 'none' }}
+                    title="复制接入令牌到剪贴板"
+                    onClick={() => {
+                      if (!libToken) return
+                      void navigator.clipboard
+                        .writeText(libToken)
+                        .then(() => toast('ok', '接入令牌已复制'))
+                        .catch(() => toast('error', '复制失败——请手动选中复制'))
+                    }}
+                  >
+                    复制令牌
+                  </button>
+                </div>
+                <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', lineHeight: 1.7 }}>
+                  把这串令牌交给要接入的程序或 AI 助手，它就能往你的速记与待办里写内容（只增不删）。
+                </span>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    if (!libToken) return
+                    void navigator.clipboard
+                      .writeText(accessDoc(libToken))
+                      .then(() => toast('ok', '接入说明已复制——直接发给你的 AI 助手，它就能完成接入'))
+                      .catch(() => toast('error', '复制失败——请手动选中复制'))
+                  }}
+                >
+                  复制接入说明（发给 AI 助手）
+                </button>
+              </div>
             </div>
             </div>
           )}
@@ -1285,7 +1250,7 @@ export function Settings() {
                     <div className="radio">
                       <button type="button" className="on">本地网关（桌面版唯一方式）</button>
                     </div>
-                    <span className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
+                    <span className="val val-block" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
                       Key 只存本机应用数据目录的 gateway.env，浏览器接触不到
                     </span>
                   </>
@@ -1295,7 +1260,7 @@ export function Settings() {
                       <button type="button" className={ai.viaGateway ? 'on' : ''} onClick={() => saveAi({ ...ai, viaGateway: true, gatewayUrl: ai.gatewayUrl || 'http://127.0.0.1:8788' })}>本地网关（推荐）</button>
                       <button type="button" className={!ai.viaGateway ? 'on' : ''} onClick={() => saveAi({ ...ai, viaGateway: false })}>浏览器直连</button>
                     </div>
-                    <span className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
+                    <span className="val val-block" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>
                       {ai.viaGateway ? 'Key 只存本机源码目录的 .env.local，浏览器接触不到' : 'Key 明文存 localStorage，仅限本机个人使用'}
                     </span>
                   </>
@@ -1330,7 +1295,7 @@ export function Settings() {
                   >
                     {aiTesting ? '检测中…' : '测试网关'}
                   </button>
-                  <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+                  <span className="val val-block" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
                     桌面版网关随应用内置运行（127.0.0.1:8788），地址固定不可改
                   </span>
                 </div>
@@ -1485,7 +1450,7 @@ export function Settings() {
               <div className="set-row">
                 <label>模型</label>
                 {pinnedModel ? (
-                  <span className="val">
+                  <span className="val val-block">
                     <b className="tnum">{pinnedModel}</b>
                     　<span style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)' }}>由网关固定（保存厂商选择时自动更新，立即生效）</span>
                   </span>
@@ -1545,11 +1510,8 @@ export function Settings() {
               <p className="help-cell-title">Shell 通知桥</p>
             <div className="set-row" style={{ alignItems: 'flex-start' }}>
               <label>Shell 通知桥</label>
-              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>
-                长命令结束后让 PWORK 弹通知，不用盯着终端等。一键配置后，在任意命令后面加
-                <code style={{ margin: '0 4px' }}>pdone 你的消息</code>
-                即可（PowerShell；cmd 用户先敲 powershell 回车进入）：
-                <br />
+              <span className="val val-block" style={{ fontSize: 'var(--fs-xs)' }}>
+                配置后，命令行里任意长命令的结尾加一段 pdone，PWORK 就弹通知。
                 <span className="chips" style={{ marginTop: 6 }}>
                   <button
                     type="button"
@@ -1592,6 +1554,10 @@ export function Settings() {
                 </span>
                 {bridgeMsg && <><br /><span style={{ color: 'var(--ink-soft)' }}>{bridgeMsg}</span></>}
               </span>
+            </div>
+            <div className="term-demo" aria-label="用法示例">
+              <div><span className="t-p">$</span> build <span className="t-cm">{'// 任何长命令'}</span></div>
+              <div><span className="t-p">$</span> build <span className="t-op">&&</span> pdone 构建 done</div>
             </div>
             </div>
           )}

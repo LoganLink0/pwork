@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Icon } from '../components/shell/icons'
 import { useUi } from '../store/ui'
 import { useNotes, todayNoteCount } from '../store/notes'
 import { useCollect } from '../store/collect'
 import { useTasks } from '../store/tasks'
 import { useGoals } from '../store/goals'
-import { byRecentUse, loadQuickSites, type QuickSite } from '../engine/quickLaunch'
 import { greetWord, relTime, weekdayLocal } from '../engine/datetime'
 import { gatherSignals, type Signal } from '../engine/signals'
 import { db } from '../db/schema'
@@ -32,7 +30,6 @@ export function Home() {
   const nearestDue = activeGoals
     .filter((g) => g.due)
     .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))[0]
-  const [quickSites, setQuickSites] = useState<QuickSite[]>([])
   const [reviewInfo, setReviewInfo] = useState<{ count: number; lastAt: string | null } | null>(null)
   const [signals, setSignals] = useState<Signal[]>([])
   const [backupWarn, setBackupWarn] = useState(false)
@@ -63,7 +60,6 @@ export function Home() {
         const { useGoals: g } = await import('../store/goals')
         await g.getState().load()
       })()
-      setQuickSites(byRecentUse(loadQuickSites()).slice(0, 6))
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 装配一次即可
   }, [])
@@ -236,52 +232,6 @@ export function Home() {
         <Link className="home-side-link" to="/review">回路 · 复盘</Link>
         <button type="button" className="home-side-link" onClick={openQuick}>速记浮层 · N 唤起</button>
       </aside>
-      </div>
-
-      <div className="sec-title">常用工具</div>
-      <div className="module-grid">
-        {quickSites.length > 0 && (
-          <>
-            <div className="mcard mark-workspace">
-              <div className="m-head">
-                <span className="m-ico" aria-hidden><Icon name="zap" /></span>
-                <span className="m-name">PWORK 高频</span>
-              </div>
-              <div className="m-sub">最常用的功能直达</div>
-              <div className="m-links">
-                <button type="button" className="m-link" style={{ cursor: 'pointer' }} onClick={openQuick}>
-                  速记浮层<span className="cnt">N 键唤起</span>
-                </button>
-                <Link className="m-link" to="/input/digest">
-                  信息日报<span className="cnt">今日 {digest.length} 条</span>
-                </Link>
-                <Link className="m-link" to="/output/research">
-                  调研分析<span className="cnt">出稿 →</span>
-                </Link>
-                <Link className="m-link" to="/output/report">
-                  周报导出<span className="cnt">成稿 →</span>
-                </Link>
-              </div>
-            </div>
-            <div className="mcard mark-process">
-              <div className="m-head">
-                <span className="m-ico" aria-hidden><Icon name="play" /></span>
-                <span className="m-name">快速启动</span>
-              </div>
-              <div className="m-sub">按最近使用排序</div>
-              <div className="m-links">
-                {quickSites.map((site) => (
-                  <a key={site.id} className="m-link" href={site.url} target="_blank" rel="noreferrer noopener">
-                    {site.name}<span className="cnt">打开 →</span>
-                  </a>
-                ))}
-                <Link className="m-link" to="/process">
-                  管理清单<span className="cnt">处理页 →</span>
-                </Link>
-              </div>
-            </div>
-          </>
-        )}
       </div>
 
       {loaded && recent.length > 0 && (
