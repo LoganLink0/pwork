@@ -72,13 +72,18 @@ export function ItemCard({ item, expanded, onToggle, onVote, onNotes, onKeep, on
 
   return (
     <div className="digest-item" data-testid="item-card">
-      {tier && (
-        <div
-          className={`tier tier-${tier}`}
-          title={tier === 'must' ? '当天抓回来的条目里排前两名' : tier === 'may' ? '当天排第 3–8 名' : '当天排名靠后，时间紧可以先略过'}
-        >
-          {TIER_LABEL[tier]}
-        </div>
+      {/* 剪藏条目（用户主动捕获）不参与推荐分层，固定中性「剪藏」徽章（0.1.29 项⑤拍板） */}
+      {item.sourceId === 'capture' ? (
+        <div className="tier tier-clip" title="你在网页上主动剪藏进来的条目，不参与必看/可略分级">剪藏</div>
+      ) : (
+        tier && (
+          <div
+            className={`tier tier-${tier}`}
+            title={tier === 'must' ? '当天抓回来的条目里排前两名' : tier === 'may' ? '当天排第 3–8 名' : '当天排名靠后，时间紧可以先略过'}
+          >
+            {TIER_LABEL[tier]}
+          </div>
+        )
       )}
       <div className="d-main">
         <div className="d-title">
@@ -98,12 +103,19 @@ export function ItemCard({ item, expanded, onToggle, onVote, onNotes, onKeep, on
           item.summary && <div className="d-summary">{item.summary}</div>
         )}
         {/* 为什么推给你（第 12 批 backlog 33）：必看条目默认亮出评分理由（规则链可解释是既有设计定位），
-            可看/可略保持在下方「详情」区，避免列表信息过载 */}
-        {tier === 'must' && (
-          <div className="d-why" title="当天前两名的评分依据（信源分级 · 新鲜度 · 兴趣词命中 · 工具词命中）">
-            <span className="d-why-tag">✦ 为什么推给你</span>
-            {item.scoreReason || '—'}
+            可看/可略保持在下方「详情」区，避免列表信息过载；剪藏条目显示主动来源（0.1.29 项⑤拍板） */}
+        {item.sourceId === 'capture' ? (
+          <div className="d-why">
+            <span className="d-why-tag">✦ 来源</span>
+            你主动剪藏
           </div>
+        ) : (
+          tier === 'must' && (
+            <div className="d-why" title="当天前两名的评分依据（信源分级 · 新鲜度 · 兴趣词命中 · 工具词命中）">
+              <span className="d-why-tag">✦ 为什么推给你</span>
+              {item.scoreReason || '—'}
+            </div>
+          )
         )}
         <div className="d-meta">
           <span>{item.sourceName}</span>

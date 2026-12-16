@@ -141,6 +141,22 @@ export function Items() {
     })
   }, [monthItems, stage, tiers, query, otOnly])
 
+  // 分批渲染（性能修复 2026-12-16）：本月条目 773 张卡一次性渲染 = 260ms 渲染长任务，
+  // 进入页面卡约半秒且随月数据量线性变差。首屏 120 张，滚动到底自动追加一批——
+  // 列表形态不变（用户看到同一个列表，只是渐进出现）
+  const [visibleCount, setVisibleCount] = useState(120)
+  useEffect(() => setVisibleCount(120), [selMonth, stage, query, otOnly])
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || filtered.length <= visibleCount) return
+    const ob = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) setVisibleCount((c) => c + 120)
+    })
+    ob.observe(el)
+    return () => ob.disconnect()
+  }, [filtered.length, visibleCount])
+
   const counts = useMemo(() => {
     let must = 0
     let kept = 0
@@ -334,7 +350,7 @@ export function Items() {
           )}
         </div>
       ) : (
-        filtered.map((item: Item) => (
+        filtered.slice(0, visibleCount).map((item: Item) => (
           <div key={item.id} data-item-id={item.id}>
             <ItemCard
               item={item}
@@ -357,6 +373,7 @@ export function Items() {
           </div>
         ))
       ))}
+        {filtered.length > visibleCount && <div ref={sentinelRef} aria-hidden style={{ height: 1 }} />}
         </div>
 
         <aside className="wide-aside" aria-label={detailItem ? '条目详情' : '库概览'}>

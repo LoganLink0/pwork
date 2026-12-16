@@ -18,6 +18,9 @@ export function itemTiers(items: Item[]): Map<string, ItemTier> {
   const byDay = new Map<string, Item[]>()
   for (const i of items) {
     if (i.deletedAt || i.stage === 'discarded') continue
+    // 剪藏条目（用户主动捕获，虚拟信源「链接捕获」）不参与推荐分层（0.1.29 项⑤拍板
+    // 2026-12-16）：分层是「今天抓回来的先看哪条」，主动剪藏没有「推不推」的语义
+    if (i.sourceId === 'capture') continue
     // 本地日口径，与日报 digestFor 一致（裸 UTC slice 在东八区凌晨会把条目排进昨天，复盘 3.31 同族问题）
     const day = (i.fetchedAt ? localDateOf(i.fetchedAt) : '') || todayLocal()
     const list = byDay.get(day)

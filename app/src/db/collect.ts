@@ -254,11 +254,12 @@ export function normalizeItem(raw: Item): Item {
   }
 }
 
-/** 今日 Digest（04 §4 ⑤ 分发：Top N 硬顶；无未读数） */
+/** 今日 Digest（04 §4 ⑤ 分发：Top N 硬顶；无未读数）。
+ *  剪藏条目不进日报（0.1.29 项⑤拍板：日报是推荐流，主动剪藏没有「推不推」的语义） */
 export async function digestFor(dateLocal: string, topN: number): Promise<Item[]> {
   const dayItems = await itemsOfLocalDay(dateLocal)
   return dayItems
-    .filter((i) => i.stage === 'scored' || i.stage === 'kept')
+    .filter((i) => i.sourceId !== 'capture' && (i.stage === 'scored' || i.stage === 'kept'))
     .sort((a, b) => b.score.total - a.score.total)
     .slice(0, topN)
 }

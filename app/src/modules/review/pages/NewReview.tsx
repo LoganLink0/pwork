@@ -42,7 +42,7 @@ function MaterialCard() {
         )}
         {topItems.length > 0 && (
           <div className="set-row" style={{ alignItems: 'flex-start' }}>
-            <label>高分条目（外部环境）</label>
+            <label title="来自信源评分的高分条目（外部环境信号）">高分条目</label>
             <span className="val" style={{ color: 'var(--ink-soft)' }}>
               {topItems.map((i) => `· ${i.title.slice(0, 24)}（${i.score.total} 分）`).join('；')}
             </span>

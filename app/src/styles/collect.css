@@ -19,6 +19,12 @@
   color: var(--accent-text);
   border: 1px solid var(--accent);
 }
+/* 剪藏徽章：中性色——主动收藏没有「推不推」的语义，不占推荐分层的红/橙视觉（0.1.29 项⑤拍板） */
+.tier-clip {
+  color: var(--ink-soft);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+}
 .tier-may {
   color: var(--ink);
   border: 1px solid var(--line-strong);
