@@ -5,7 +5,8 @@ import { useNotes, todayNoteCount } from '../store/notes'
 import { useCollect } from '../store/collect'
 import { useTasks } from '../store/tasks'
 import { useGoals } from '../store/goals'
-import { greetWord, relTime, weekdayLocal } from '../engine/datetime'
+import { greetWord, todayLocal, weekdayLocal } from '../engine/datetime'
+import { HeatStrip } from '../components/ui/HeatStrip'
 import { gatherSignals, type Signal } from '../engine/signals'
 import { db } from '../db/schema'
 import { shouldRemindBackup, snoozeBackupReminder, getSnoozeDate } from '../engine/backupReminder'
@@ -25,6 +26,7 @@ export function Home() {
   const config = useCollect((s) => s.config)
   const runFetchAll = useCollect((s) => s.runFetchAll)
   const taskStats = useTasks((s) => s.stats)
+  const tasks = useTasks((s) => s.tasks)
   const goals = useGoals((st) => st.goals)
   const activeGoals = goals.filter((g) => g.status === 'active')
   const nearestDue = activeGoals
@@ -37,7 +39,6 @@ export function Home() {
   const [health, setHealth] = useState<HealthNotice | null>(null)
   const now = new Date()
   const today = todayNoteCount(notes, now)
-  const recent = notes.slice(0, 3)
   const activeSources = sources.filter((s) => s.active).length
 
   // 复盘节奏 + 信号（W5 信号触发，03 §4）：挂载时装配一次
@@ -240,18 +241,12 @@ export function Home() {
       </aside>
       </div>
 
-      {loaded && recent.length > 0 && (
+      {/* 完成节奏（0.1.29 统一批，用户提议 2026-12-16）：近 12 周完成热力——执行轨迹回看，
+          替代原「最近速记」列表（用户指认太抽象）；无循环完成记录时整块隐藏（零噪音） */}
+      {loaded && tasks.some((t) => (t.doneDates?.length ?? 0) > 0) && (
         <>
-          <div className="sec-title" style={{ marginTop: 'var(--sp-6)' }}>最近速记</div>
-          <div className="note-list" style={{ maxWidth: 560 }}>
-            {recent.map((n) => (
-              <Link key={n.id} to={`/input/notes/${n.id}`} className="note-item">
-                <div className="n-time">{relTime(n.updatedAt)}</div>
-                <div className="n-title">{n.title || '（无标题）'}</div>
-                <div className="n-meta">{n.tags.length ? n.tags.map((t) => `#${t}`).join(' ') : '无标签'}</div>
-              </Link>
-            ))}
-          </div>
+          <div className="sec-title">完成节奏</div>
+          <HeatStrip tasks={tasks} today={todayLocal(now)} />
         </>
       )}
     </section>

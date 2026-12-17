@@ -932,7 +932,7 @@ export function Settings() {
                   清空历史
                 </button>
               </div>
-              <p className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)', lineHeight: 1.8, margin: 0, opacity: 0.85 }}>
+              <p className="val" style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent-text)', lineHeight: 1.8, margin: 0 }}>
                 注意：复制的密码等敏感内容也会被记录（本机存储，不进备份不进云端，上限 50 条）——用完记得清空。
               </p>
             </div>
