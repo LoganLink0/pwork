@@ -5,7 +5,7 @@ import { useNotes, todayNoteCount } from '../store/notes'
 import { useCollect } from '../store/collect'
 import { useTasks } from '../store/tasks'
 import { useGoals } from '../store/goals'
-import { greetWord, todayLocal, weekdayLocal } from '../engine/datetime'
+import { greetWord, localDateOf, todayLocal, weekdayLocal } from '../engine/datetime'
 import { HeatStrip } from '../components/ui/HeatStrip'
 import { gatherSignals, type Signal } from '../engine/signals'
 import { db } from '../db/schema'
@@ -39,6 +39,11 @@ export function Home() {
   const [health, setHealth] = useState<HealthNotice | null>(null)
   const now = new Date()
   const today = todayNoteCount(notes, now)
+  const todayLocalStr = todayLocal(now)
+  const todayNotes = notes
+    .filter((n) => !n.deletedAt && localDateOf(n.createdAt) === todayLocalStr)
+    .slice(-5)
+    .reverse()
   const activeSources = sources.filter((s) => s.active).length
 
   // 复盘节奏 + 信号（W5 信号触发，03 §4）：挂载时装配一次
@@ -243,13 +248,30 @@ export function Home() {
       </aside>
       </div>
 
-      {/* 完成节奏（0.1.29 统一批，用户提议 2026-12-16）：近 12 周完成热力——执行轨迹回看，
-          替代原「最近速记」列表；card 大形态撑满区块（用户指认小条塞全宽=没做设计）；
-          无任何完成记录时整块隐藏（零噪音） */}
-      {loaded && tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) && (
+      {/* 完成节奏 + 今日速记并排（0.1.29 统一批，用户拍板 A 2026-12-18）：执行轨迹回看 +
+          今天输入的实体回看，输入/执行两半闭合；card 大形态撑满所在半宽；
+          无任何完成记录/今日速记时对应卡隐藏（零噪音） */}
+      {loaded && (tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) || todayNotes.length > 0) && (
         <>
-          <div className="sec-title">完成节奏</div>
-          <HeatStrip variant="card" tasks={tasks} today={todayLocal(now)} />
+          <div className="sec-title">完成节奏与今日速记</div>
+          <div className="home-duo">
+            {tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) && (
+              <HeatStrip variant="card" tasks={tasks} today={todayLocal(now)} />
+            )}
+            {todayNotes.length > 0 && (
+              <div className="home-aside" aria-label="今天的速记">
+                <div className="home-side-title">今天的速记</div>
+                <div className="home-side-links">
+                  {todayNotes.map((n) => (
+                    <Link key={n.id} className="home-side-link" to={`/input/notes/${n.id}`}>
+                      <span className="n-title">{n.title || '（无标题）'}</span>
+                      <span className="cnt">{n.createdAt.slice(11, 16)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </>
       )}
     </section>

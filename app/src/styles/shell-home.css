@@ -598,3 +598,22 @@ a.mcard .m-link:hover {
   height: 26px;
   border-radius: 6px;
 }
+
+/* 完成节奏与今日速记并排（0.1.29 统一批，用户拍板 A 2026-12-18）：
+   两卡等宽等高，窄窗折单列 */
+.home-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: stretch;
+  margin-bottom: var(--sp-6);
+}
+.home-duo .heat-card,
+.home-duo .home-aside {
+  height: 100%;
+}
+@media (max-width: 1100px) {
+  .home-duo {
+    grid-template-columns: 1fr;
+  }
+}
