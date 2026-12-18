@@ -233,20 +233,23 @@ export function Home() {
 
       <aside className="home-aside" aria-label="快速前往">
         <div className="home-side-title">快速前往</div>
-        <Link className="home-side-link" to="/input/notes">输入 · 记下来</Link>
-        <Link className="home-side-link" to="/process">处理 · 加工</Link>
-        <Link className="home-side-link" to="/output">输出 · 成稿</Link>
-        <Link className="home-side-link" to="/review">回路 · 复盘</Link>
-        <button type="button" className="home-side-link" onClick={openQuick}>速记浮层 · N 唤起</button>
+        <div className="home-side-links">
+          <Link className="home-side-link" to="/input/notes">输入 · 记下来</Link>
+          <Link className="home-side-link" to="/process">处理 · 加工</Link>
+          <Link className="home-side-link" to="/output">输出 · 成稿</Link>
+          <Link className="home-side-link" to="/review">回路 · 复盘</Link>
+          <button type="button" className="home-side-link" onClick={openQuick}>速记浮层 · N 唤起</button>
+        </div>
       </aside>
       </div>
 
       {/* 完成节奏（0.1.29 统一批，用户提议 2026-12-16）：近 12 周完成热力——执行轨迹回看，
-          替代原「最近速记」列表（用户指认太抽象）；无循环完成记录时整块隐藏（零噪音） */}
+          替代原「最近速记」列表；card 大形态撑满区块（用户指认小条塞全宽=没做设计）；
+          无任何完成记录时整块隐藏（零噪音） */}
       {loaded && tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) && (
         <>
           <div className="sec-title">完成节奏</div>
-          <HeatStrip tasks={tasks} today={todayLocal(now)} />
+          <HeatStrip variant="card" tasks={tasks} today={todayLocal(now)} />
         </>
       )}
     </section>

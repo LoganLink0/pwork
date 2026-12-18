@@ -362,12 +362,12 @@
 .home-aside {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   padding: var(--sp-3);
-  /* 与左列 2×2 底沿等高对齐（用户指认 2026-12-16：右栏下沿悬空不知道跟谁对齐） */
+  /* 与左列 2×2 底沿等高对齐（用户指认 2026-12-16：右栏下沿悬空不知道跟谁对齐）；
+     链接列表纵向均分撑满卡高（用户指认 2026-12-18：链接挤上半截下半空） */
   align-self: stretch;
 }
 .home-side-title {
@@ -378,6 +378,13 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: var(--sp-1);
 }
+.home-side-links {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  flex: 1;
+  min-height: 0;
+}
 .home-side-link {
   display: flex;
   align-items: center;
@@ -385,10 +392,10 @@
   border: none;
   background: none;
   color: var(--ink-soft);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   font-family: inherit;
   text-align: left;
-  padding: 7px 8px;
+  padding: 10px 8px;
   border-radius: var(--r-sm);
   cursor: pointer;
   text-decoration: none;
@@ -539,3 +546,51 @@ a.mcard .m-link:hover {
   white-space: nowrap;
 }
 
+
+/* 完成节奏大卡（0.1.29 统一批，用户指认小热力条塞全宽区块=没做设计 2026-12-18）：
+   左侧大号统计（总次数大字+本周/连续天数），右侧 24px 大格热力图，横排撑满区块宽；
+   窄窗（≤1100px）纵向堆叠 */
+.heat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  flex-wrap: wrap;
+}
+.heat-card-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+}
+.heat-big {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--accent-text);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.heat-big-unit {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-left: 6px;
+}
+.heat-meta {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+.heat-strip-lg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 24px);
+  gap: 4px;
+}
+.heat-strip-lg .heat-cell {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+}
