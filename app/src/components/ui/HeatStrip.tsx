@@ -59,7 +59,10 @@ export function HeatStrip({ tasks, today, variant }: { tasks: TaskItem[]; today:
           </div>
           <div className="heat-meta">近 12 周 · 本周 {weekTotal} 次 · 连续 {streak} 天</div>
         </div>
-        <div className="heat-strip heat-strip-lg">
+        {/* 容器用独立类 heat-card-strip（不叠加基础 .heat-strip——两个样式表的行高
+            互相覆盖曾把格子压成纵向叠压）；格子的三级深浅色沿用 .heat-cell.heat-N 规则，
+            尺寸由本容器作用域覆盖 */}
+        <div className="heat-card-strip">
           {cells.map((c) => (
             <span
               key={c.day}

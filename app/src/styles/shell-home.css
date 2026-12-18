@@ -392,7 +392,7 @@
   border: none;
   background: none;
   color: var(--ink-soft);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   font-family: inherit;
   text-align: left;
   padding: 10px 8px;
@@ -567,7 +567,7 @@ a.mcard .m-link:hover {
   flex: none;
 }
 .heat-big {
-  font-size: 34px;
+  font-size: var(--fs-num);
   font-weight: 700;
   color: var(--accent-text);
   line-height: 1.2;
@@ -583,14 +583,18 @@ a.mcard .m-link:hover {
   font-size: var(--fs-xs);
   color: var(--ink-faint);
 }
-.heat-strip-lg {
+/* 完成节奏大卡的热力图容器：独立类不叠加基础 .heat-strip（两样式表行高互相覆盖
+   曾把格子压成纵向叠压——用户指认「叠起来了还叫什么热力图」2026-12-18）；
+   格子三级深浅沿用 .heat-cell.heat-N 全局规则，尺寸在此作用域覆盖 */
+.heat-card-strip {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(7, 24px);
+  grid-template-rows: repeat(7, 26px);
+  grid-auto-columns: 26px;
   gap: 4px;
 }
-.heat-strip-lg .heat-cell {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
+.heat-card-strip .heat-cell {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
 }
