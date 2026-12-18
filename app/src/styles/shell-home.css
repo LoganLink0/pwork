@@ -277,7 +277,7 @@
 }
 
 .tile .t-label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--ink-faint);
   letter-spacing: 0.05em;
   font-weight: 600;
@@ -312,14 +312,14 @@
 }
 
 .tile .t-sub {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--ink-soft);
 }
 
 .tile .t-link {
   display: inline-block;
   margin-top: var(--sp-2);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--mark, var(--accent-text));
   font-weight: 600;
   transition: transform var(--dur-1) var(--ease);
