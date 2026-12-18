@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
+import { localDateOf } from '../../engine/datetime'
 import type { TaskItem } from '../../types/models'
 
 /**
  * 完成热力条（1.5 批习惯追踪，0.1.29 抽共享组件供首页/待办两处复用）：
- * 近 12 周（84 天）逐日完成次数，格子按周排列、颜色深浅表示当天完成的次数
- * （所有循环任务的 doneDates 汇总）。没有完成记录时返回 null——空态不加噪音。
+ * 近 12 周（84 天）逐日完成次数，格子按周排列、颜色深浅表示当天完成的次数。
+ * 完成事件两类都计（0.1.29 扩大数据源：只算循环任务 doneDates 会让内测期
+ * 热力图永远不出现——用户实测 2026-12-18）：循环任务的 doneDates、
+ * 非循环任务完成时的 closedAt（ISO 按本地日换算）。无任何完成记录返回 null。
  * 悬停给日期与次数，纯展示。样式复用 shell-widgets.css 的 .heat-* 全局类。
  */
 export function HeatStrip({ tasks, today }: { tasks: TaskItem[]; today: string }) {
@@ -12,6 +15,11 @@ export function HeatStrip({ tasks, today }: { tasks: TaskItem[]; today: string }
     const counts = new Map<string, number>()
     for (const t of tasks) {
       for (const d of t.doneDates ?? []) counts.set(d, (counts.get(d) ?? 0) + 1)
+      // 非循环任务完成：closedAt（终态时间戳）按本地日计入
+      if (t.status === 'done' && t.closedAt) {
+        const day = localDateOf(t.closedAt)
+        counts.set(day, (counts.get(day) ?? 0) + 1)
+      }
     }
     const base = new Date(today + 'T12:00:00')
     const cells: { day: string; count: number }[] = []

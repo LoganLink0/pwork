@@ -243,7 +243,7 @@ export function Home() {
 
       {/* 完成节奏（0.1.29 统一批，用户提议 2026-12-16）：近 12 周完成热力——执行轨迹回看，
           替代原「最近速记」列表（用户指认太抽象）；无循环完成记录时整块隐藏（零噪音） */}
-      {loaded && tasks.some((t) => (t.doneDates?.length ?? 0) > 0) && (
+      {loaded && tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) && (
         <>
           <div className="sec-title">完成节奏</div>
           <HeatStrip tasks={tasks} today={todayLocal(now)} />

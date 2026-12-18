@@ -8,6 +8,7 @@
  * 下被 vite 预加载环节静默挂起）。
  */
 import { check, type Update } from '@tauri-apps/plugin-updater'
+import { getVersion } from '@tauri-apps/api/app'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { isDesktopApp } from './platform'
 
@@ -22,6 +23,11 @@ export type UpdateState =
 
 let pending: Update | null = null
 
+/** 版本基础号（去 fix 后缀）：0.1.28-fix4 → 0.1.28——fix 轮防护的比较键 */
+export function versionBase(v: string): string {
+  return v.split('-')[0]
+}
+
 /** 检查更新。任何失败都原样抛出（fast-fail），由调用方展示人话错误 */
 export async function checkForUpdate(): Promise<UpdateState> {
   if (!isDesktopApp()) throw new Error('浏览器版没有安装包，无需检查更新')
@@ -34,6 +40,15 @@ export async function checkForUpdate(): Promise<UpdateState> {
     throw new Error(`${raw}——更新源访问不了。多半是网络波动，稍后再试一次；连续失败请到介绍页 pwork.loganlink0.cn 下载新版本`)
   }
   if (!update) {
+    pending = null
+    return { phase: 'latest' }
+  }
+  // 内测 fix 轮次防护（0.1.29 用户实测「发现新版本 v0.1.28」误导并会降级覆盖）：
+  // 本地版本 0.1.28-fixN 是基于 0.1.28 的内测轮（semver 把带后缀的判为低于正式版，
+  // 插件据此提示更新——点了会把全部内测修复覆盖回旧版）。线上版本与本地轮的
+  // 基础号相同（0.1.28 == 0.1.28）时不提示；只有基础号更高的正式版（如 0.1.29）才提示
+  const current = await getVersion()
+  if (current.includes('-fix') && versionBase(current) === versionBase(update.version)) {
     pending = null
     return { phase: 'latest' }
   }

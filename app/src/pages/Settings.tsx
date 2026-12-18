@@ -1581,26 +1581,28 @@ export function Settings() {
             <span className="val">v{__APP_VERSION__}（内测）</span>
           </div>
           {isDesktopApp() && (
-            <div className="set-row" data-testid="upd-row">
-              <label>应用更新</label>
-              <span className="val" style={{ fontSize: 'var(--fs-xs)' }}>
-                {upd.phase === 'idle' && '点「检查更新」，有新版本会自动下载，重启应用即完成升级'}
-                {upd.phase === 'checking' && '正在检查…'}
-                {upd.phase === 'latest' && '已是最新'}
-                {upd.phase === 'available' && <>发现新版本 v{upd.version}{upd.notes ? `：${upd.notes.slice(0, 120)}` : ''}</>}
-                {upd.phase === 'downloading' && <>下载中 {humanSize(upd.received)}{upd.total ? ` / ${humanSize(upd.total)}` : ''}…</>}
-                {upd.phase === 'ready' && '新版本已就位，重启应用后生效'}
-                {upd.phase === 'error' && `检查或安装失败：${upd.message}`}
-              </span>
-              {(upd.phase === 'idle' || upd.phase === 'latest' || upd.phase === 'error') && (
-                <button type="button" className="btn-ghost" style={{ flex: 'none' }} onClick={() => void doCheckUpdate()}>检查更新</button>
-              )}
-              {upd.phase === 'available' && (
-                <button type="button" className="btn-primary" style={{ flex: 'none' }} onClick={() => void doInstallUpdate()}>下载并安装</button>
-              )}
-              {upd.phase === 'ready' && (
-                <button type="button" className="btn-primary" style={{ flex: 'none' }} onClick={() => void restartToUpdate()}>重启应用</button>
-              )}
+            <div className="set-row" style={{ alignItems: 'flex-start', rowGap: 'var(--sp-1)' }} data-testid="upd-row">
+              <label style={{ paddingTop: 2 }}>应用更新</label>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)', alignItems: 'flex-start' }}>
+                <span className="val val-block" style={{ fontSize: 'var(--fs-xs)' }}>
+                  {upd.phase === 'idle' && '点「检查更新」，有新版本会自动下载，重启应用即完成升级'}
+                  {upd.phase === 'checking' && '正在检查…'}
+                  {upd.phase === 'latest' && '已是最新'}
+                  {upd.phase === 'available' && <>发现新版本 v{upd.version}{upd.notes ? `：${upd.notes.slice(0, 120)}` : ''}</>}
+                  {upd.phase === 'downloading' && <>下载中 {humanSize(upd.received)}{upd.total ? ` / ${humanSize(upd.total)}` : ''}…</>}
+                  {upd.phase === 'ready' && '新版本已就位，重启应用后生效'}
+                  {upd.phase === 'error' && `检查或安装失败：${upd.message}`}
+                </span>
+                {(upd.phase === 'idle' || upd.phase === 'latest' || upd.phase === 'error') && (
+                  <button type="button" className="btn-ghost" style={{ flex: 'none' }} onClick={() => void doCheckUpdate()}>检查更新</button>
+                )}
+                {upd.phase === 'available' && (
+                  <button type="button" className="btn-primary" style={{ flex: 'none' }} onClick={() => void doInstallUpdate()}>下载并安装</button>
+                )}
+                {upd.phase === 'ready' && (
+                  <button type="button" className="btn-primary" style={{ flex: 'none' }} onClick={() => void restartToUpdate()}>重启应用</button>
+                )}
+              </div>
             </div>
           )}
           <div className="set-row">
@@ -1617,17 +1619,11 @@ export function Settings() {
               <Link className="btn-ghost" to="/welcome" onClick={() => localStorage.removeItem('pwork-welcomed')}>重看首访引导 →</Link>
             </span>
           </div>
+          {/* 内测群二维码 2026-11-13 已过期（TODO 记录）——展示过期码属误导，等用户提供新码后挂回 */}
           <div className="set-row" style={{ alignItems: 'flex-start' }}>
             <label>内测微信群</label>
-            <span className="val" style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
-              <img
-                src="assets/wechat-group.png"
-                alt="PWORK 内测群微信群二维码"
-                style={{ width: 120, height: 120, border: '1px solid var(--line)', borderRadius: 'var(--r-sm)' }}
-              />
-              <span style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', maxWidth: 260, display: 'inline-block' }}>
-                扫码进「PWORK 内测群」，问题反馈与交流都在群里；二维码会定期更新，过期了看帮助页的最新版
-              </span>
+            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
+              二维码已过期，等新码换上后这里会重新展示进群入口；问题反馈走 GitHub Discussions（帮助页有入口）。
             </span>
           </div>
         </div>
