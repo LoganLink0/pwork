@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PWORK 剪藏",
-  "version": "0.1.8",
+  "version": "0.1.10",
   "description": "把当前网页一键剪藏进 PWORK 条目库（本机网关直写，只增不删）",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArtZxwMZY6RNRL+sXGfXN+vo4c+55k5fdEeg7M9iTaml9BAPfbvtMd9uuSLfXw2k95D2ZsqGXIPqQRKBKW8h+KxJxYMdxwBdlVM8U+JcZQ0xGE7EywgE3hVdo9gu04bcXLDzFDZ6K7DGrQCylZoAjF8wzW71mLq5fSKN2xWUnJ0O+xuzP/5kIQpaVr1GzaPnwGdMQ7Hpfro7ZXMZHnMosAB/yWnYa8kn+xdfYjeDZBnU0UGfBhtHTSZhLS+0Xb417TaO1P4DI2M/lRA7qvXiV2iwsvEeKAcPApTsU+ONGMZ/EfYPx2pxsN5F2brqfz8JBRb22r2ohTjTni6dxNjsXPQIDAQAB",
   "action": {
