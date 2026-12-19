@@ -2,14 +2,27 @@
 ; browser extension pairs automatically (0.1.29). Keep comments pure ASCII.
 ; NM manifest JSON must stay BOM-free; all content here is ASCII.
 ; NSIS string escapes used below: $" = literal quote, $\r$\n = CRLF.
-!include "StrFunc.nsh"
-${StrReplace}
+; JSON needs doubled backslashes in "path"; tauri's bundled NSIS lacks
+; StrFunc.nsh, so the doubling is done with a plain built-in loop below.
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; Put the NM host at the install root and write the manifest JSON next to it.
-  ; JSON needs doubled backslashes in "path": $INSTDIR has single ones,
-  ; so replace \ with \\ before interpolation (StrFunc.nsh ${StrReplace}).
-  ${StrReplace} "$R0" "\" "\\" "$INSTDIR"
+  ; $R0 = $INSTDIR with every \ doubled (for JSON "path" escaping)
+  StrCpy $R0 ""
+  StrCpy $R1 0
+install_doubled_slashes_loop:
+  StrCpy $R2 "$INSTDIR" 1 $R1
+  StrCmp $R2 "" install_doubled_slashes_done 0
+  StrCmp $R2 "\" install_doubled_slashes_slash 0
+  StrCpy $R0 "$R0$R2"
+  Goto install_doubled_slashes_next
+install_doubled_slashes_slash:
+  StrCpy $R0 "$R0\\"
+install_doubled_slashes_next:
+  IntOp $R1 $R1 + 1
+  Goto install_doubled_slashes_loop
+install_doubled_slashes_done:
+
+  ; Put the NM host at the install root and write the manifest JSON next to it
   CopyFiles /SILENT "$INSTDIR\resources\pwork-nm-host.exe" "$INSTDIR\pwork-nm-host.exe"
   Delete "$INSTDIR\resources\pwork-nm-host.exe"
   ClearErrors
