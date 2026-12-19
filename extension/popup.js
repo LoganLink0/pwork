@@ -47,7 +47,7 @@ $('clip').addEventListener('click', async () => {
   const token = $('token').value.trim()
   if (!token) {
     msg.className = 'msg err'
-    msg.textContent = '先填接入令牌——在 PWORK 设置 → 数据管理 → 外部接入 复制'
+    msg.textContent = '先填接入令牌——PWORK 设置 → 数据管理 → 外部接入 复制，只需填一次'
     return
   }
   const { tab, desc, selection } = await collect()
