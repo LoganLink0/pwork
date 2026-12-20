@@ -1,7 +1,10 @@
 <!--
-  PWORK 朋友圈分享图模板（v3 版式）。含 __PWORK_VER__ / __PWORK_PLATFORM__ 两个占位符，
-  由 tools/make-promo.mjs 注入并渲染出图（node tools/make-promo.mjs，输出自动递增 vN）。
-  改版：直接编辑本文件的标题/六亮点文案，然后跑脚本；换中央实拍图替换 promo-app-crop.png。
+  PWORK 朋友圈分享图模板（v4 版式：1:1 复刻 REFERENCE_VI「发布物料-版本公告套件」骨架）。
+  含 __PWORK_VER__ 占位符，由 tools/make-promo.mjs 注入渲染出图。
+  骨架（参考图行剖面逐带对齐，1080 高）：品牌行 0-63 / 深色大标题 63-190 /
+  橙色版本条 190-250 / 白底导语 250-310 / 浅橙卡片网格 310-450 /
+  全宽深色展示块 450-700 / 白过渡 / 底部整幅品牌橙 810-1080（参考 75% 高度起）。
+  改版：直接编辑本文件的文字与卡片内容，然后跑脚本；换实拍图替换 promo-app-crop.png。
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -9,116 +12,115 @@
 <meta charset="UTF-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1080px; height: 1080px; overflow: hidden; }
+  html, body { width: 1080px; height: 1080px; overflow: hidden; position: relative; }
   body {
     font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    background: #f5f4f1; color: #2b2622;
-    padding: 40px 56px 36px;
-    display: flex; flex-direction: column;
+    background: #ffffff; color: #211e1a;
   }
-  /* 顶部 */
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .brand { display: flex; align-items: center; gap: 14px; }
-  .brand img.mark {
-    width: 52px; height: 52px; display: block; border-radius: 50%;
-    background: #fff; box-shadow: 0 2px 10px rgba(43,38,34,.12);
+  .brand-row {
+    height: 63px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
   }
-  .brand b { font-size: 28px; letter-spacing: 2px; }
-  .badge { font-size: 17px; font-weight: 600; color: #b0500f; }
-  .badge::before { content: "● "; font-size: 12px; vertical-align: 2px; }
-  /* 标题 */
-  h1 { font-size: 44px; line-height: 1.28; margin-top: 30px; letter-spacing: 1px; }
-  h1 em { font-style: normal; color: #e8833a; }
-  .sub { font-size: 20px; color: #6b635c; margin-top: 12px; }
-  .sub b { color: #2b2622; }
-  /* 中央实拍卡 */
-  .shot {
-    margin-top: 28px; background: #fff; border-radius: 14px;
-    border: 1px solid #e5e1da; box-shadow: 0 4px 14px rgba(43,38,34,.06);
-    overflow: hidden;
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img.mark { width: 40px; height: 40px; display: block; border-radius: 50%; background: #fff; }
+  .brand b { font-size: 22px; letter-spacing: 2px; color: #211e1a; }
+  .brand-row .date { font-size: 16px; color: #97928a; }
+
+  /* 深色大标题（两行，品牌橙强调字） */
+  .headline { padding: 8px 48px 0; height: 162px; }
+  .headline h1 { font-size: 52px; line-height: 1.2; letter-spacing: 1px; color: #211e1a; font-weight: 800; }
+  .headline h1 em { font-style: normal; color: #d86018; }
+
+  /* 橙色版本条（橙底白字大版本号，参考该区橙占比 17-30%） */
+  .ver-strip {
+    margin: 0 48px; height: 90px; background: #d86018; border-radius: 10px;
+    display: flex; align-items: center; gap: 18px; padding: 0 22px;
   }
-  .shot img { display: block; width: 100%; }
-  /* 六亮点 */
-  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 26px; }
-  .cell {
-    background: #fff; border-radius: 10px; border: 1px solid #e8e4dd;
-    padding: 16px 18px 14px;
+  .ver-strip .ver { font-size: 34px; font-weight: 800; color: #fff; letter-spacing: 1px; }
+  .ver-strip .note { font-size: 17px; color: rgba(255, 255, 255, 0.92); }
+
+  /* 白底导语 */
+  .lead { padding: 14px 48px 0; font-size: 20px; line-height: 1.5; color: #66625a; }
+  .lead b { color: #211e1a; }
+
+  /* 浅橙卡片网格（2×2 更新要点，浅橙底饱和版） */
+  .cards { margin: 10px 48px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; height: 165px; }
+  .card { background: #fbe3d0; border-radius: 12px; padding: 20px 22px 18px; }
+  .card h3 { font-size: 19px; color: #a8480f; display: flex; align-items: center; gap: 8px; }
+  .card h3::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: #d86018; }
+  .card p { font-size: 14.5px; color: #6b635c; margin-top: 5px; line-height: 1.45; }
+
+  /* 全宽深色展示块（今日页实拍嵌框，参考带 14-18） */
+  .dark-shot {
+    position: absolute; left: 0; right: 0; top: 675px; height: 180px;
+    background: #1b1813; display: flex; align-items: center; justify-content: center;
   }
-  .cell h3 { font-size: 20px; display: flex; align-items: center; gap: 9px; }
-  .cell h3::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--dot); }
-  .cell p { font-size: 15px; color: #8a827a; margin-top: 4px; }
-  /* 页脚 */
-  .foot { margin-top: auto; padding-top: 24px; display: flex; align-items: center; justify-content: space-between; }
-  .links { display: flex; flex-direction: column; gap: 10px; }
-  .gh { display: flex; align-items: center; gap: 12px; }
-  .linkmark, .catmark {
-    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-    background: #fff; border-radius: 50%;
-    box-shadow: 0 2px 10px rgba(43,38,34,.12);
+  .dark-shot img { display: block; height: 100%; width: auto; }
+
+  /* 白过渡垫（深色块与底带之间） */
+  .gap { position: absolute; left: 0; right: 0; top: 630px; height: 45px; background: #fff; }
+  .gap .gap-note {
+    padding: 8px 48px 0; font-size: 17px; color: #66625a; line-height: 1.55;
   }
-  .catmark svg { width: 20px; height: 20px; fill: #2b2622; }
-  .linkmark img { width: 34px; height: 34px; display: block; border-radius: 50%; }
-  .gh-text { display: flex; flex-direction: column; gap: 2px; }
-  .gh-text b { font-size: 19px; color: #2b2622; line-height: 1.15; }
-  .gh-text span { font-size: 14px; color: #8a827a; }
-  .plat { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
-  .plat-row { display: flex; gap: 8px; }
-  .chip {
-    display: flex; align-items: center; gap: 6px;
-    background: #fff; border: 1px solid #e2ddd4; border-radius: 999px;
-    padding: 5px 13px; font-size: 15px; font-weight: 600; color: #4a443e;
-    box-shadow: 0 1px 6px rgba(43,38,34,.07);
+  .gap .gap-note b { color: #211e1a; }
+
+  /* 底部整幅品牌橙（版本号 + 下载 + 落款，白字，参考 75% 高度起，占 25%） */
+  .foot-band {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 225px;
+    background: #d86018; color: #fff;
+    padding: 34px 48px 0;
   }
-  .chip svg { width: 14px; height: 14px; fill: #2b2622; }
-  .chip.ver { background: #e8833a; border-color: #e8833a; color: #fff; }
-  .plat-note { font-size: 13px; color: #8a827a; }
+  .foot-band .tag { font-size: 19px; color: rgba(255, 255, 255, 0.88); letter-spacing: 2px; }
+  .foot-band .ver-big { font-size: 56px; font-weight: 800; letter-spacing: 1px; margin-top: 4px; }
+  .foot-band .links {
+    position: absolute; right: 48px; top: 78px; text-align: right;
+    font-size: 18px; line-height: 1.8; color: rgba(255, 255, 255, 0.95);
+  }
+  .foot-band .links b { font-size: 22px; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="brand"><img class="mark" src="logo-512.png" alt=""><b>PWORK</b></div>
-    <div class="badge">开源免费 · 内测中</div>
+  <div class="brand-row">
+    <div class="brand"><img class="mark" src="logo-512.png" alt=""><b>PWORK 个人工作台</b></div>
+    <div class="date">2026-12-20 · 内测</div>
   </div>
 
-  <h1>我写了一个个人工作台软件，<em>数据只属于你</em></h1>
-  <div class="sub"><b>输入、处理、输出、复盘</b>，四步一个循环——全部在你自己的电脑上运行</div>
-
-  <div class="shot"><img src="promo-app-crop.png" alt=""></div>
-
-  <div class="grid">
-    <div class="cell" style="--dot:#e8833a"><h3>网页一键剪藏</h3><p>浏览器插件一键收藏，内容进你自己的库</p></div>
-    <div class="cell" style="--dot:#4d9e6a"><h3>信息自动找上门</h3><p>80 个信源每天只筛 10 条，少刷多读</p></div>
-    <div class="cell" style="--dot:#4a7db5"><h3>四步闭环运转</h3><p>复盘出的行动项，自动回到待办清单</p></div>
-    <div class="cell" style="--dot:#4a7db5"><h3>数据只在本地</h3><p>无账号无上传，数据随时打包搬走</p></div>
-    <div class="cell" style="--dot:#4d9e6a"><h3>增强皆可选项</h3><p>AI 和云端都是可选项，不配也全能用</p></div>
-    <div class="cell" style="--dot:#e8833a"><h3>开源免费可查</h3><p>MIT 全码开放，每一行都经得起查</p></div>
+  <div class="headline">
+    <h1>浏览器剪藏上线，<br>网页看到<em>直接收进你的库</em></h1>
   </div>
 
-  <div class="foot">
-    <div class="links">
-      <div class="gh">
-        <span class="linkmark"><img src="logo-link.png" alt=""></span>
-        <div class="gh-text">
-          <b>pwork.loganlink0.cn</b>
-          <span>产品介绍 · 桌面版下载 · 在线试用</span>
-        </div>
-      </div>
-      <div class="gh">
-        <span class="catmark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span>
-        <div class="gh-text">
-          <b>github.com/LoganLink0/pwork</b>
-          <span>全部源码 · 欢迎提需求</span>
-        </div>
-      </div>
+  <div class="ver-strip">
+    <span class="ver">v0.1.29</span>
+    <span class="note">桌面版装好后自动配对——扩展自己索取接入令牌，一次手动步骤都没有</span>
+  </div>
+
+  <div class="lead">
+    Chrome / Edge 装上「PWORK 剪藏」，<b>标题、地址、选中文本</b>一键入条目库，重复链接自动跳过。剪下来的都留在你自己电脑上。
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>今日页重排</h3>
+      <p>完成节奏热力卡与今天的速记并排，输入执行两半闭合</p>
     </div>
-    <div class="plat">
-      <div class="plat-row">
-        <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>Windows</span>
-        <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.702"/></svg>macOS</span>
-        <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.8405 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>Android</span>
-        <span class="chip ver">__PWORK_VER__</span>
-      </div>
-      <div class="plat-note">电脑装桌面应用 · 手机浏览器打开网页版</div>
+    <div class="card">
+      <h3>AI 可写你的库</h3>
+      <p>条目库开放 MCP 写接口，你的 AI agent 说一句就能入库</p>
+    </div>
+  </div>
+
+  <div class="dark-shot"><img src="promo-app-crop.png" alt=""></div>
+
+  <div class="gap">
+    <div class="gap-note"><b>侧栏更轻</b>：撤下冗余分组，全部导航首屏呈现；<b>AI 三档授权</b>：问小 P 可读写待办与目标，只读 / 确认 / 自动由你定。</div>
+  </div>
+
+  <div class="foot-band">
+    <div class="tag">开源免费 · 内测中</div>
+    <div class="ver-big">__PWORK_VER__</div>
+    <div class="links">
+      <b>github.com/LoganLink0/pwork</b><br>
+      Windows / macOS · 地址放评论区
     </div>
   </div>
 </body>
