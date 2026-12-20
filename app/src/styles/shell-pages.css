@@ -438,6 +438,10 @@
   gap: var(--sp-4);
   min-width: 0;
 }
+/* 主列末卡填满列高（右栏更长时主栏下方不再留空洞，空白收进卡内） */
+.content-wide .main-col > .panel:last-child {
+  flex: 1 1 auto;
+}
 .content-wide .wide-aside {
   position: sticky;
   top: 16px;
