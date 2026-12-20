@@ -5,6 +5,7 @@ import { insightTimeline, monthlyTrend, scenarioDistribution, topPatterns } from
 import { actionStats, listAllActions, listInsights, listReviews, type ActionStats } from '../db/repo'
 import type { ActionItem, InsightRecord, ReviewRecord } from '../types/models'
 import { todayLocal } from '../../../engine/datetime'
+import { cssVar } from '../../../engine/brand'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -84,10 +85,10 @@ export function StatsView() {
     c.height = 620
     const ctx = c.getContext('2d')
     if (!ctx) return
-    ctx.fillStyle = '#f5f4f1'
+    ctx.fillStyle = cssVar('--p-paper-100', '#f7f3ea')
     ctx.fillRect(0, 0, c.width, c.height)
     ctx.fillStyle = '#ffffff'
-    ctx.strokeStyle = '#e6e4df'
+    ctx.strokeStyle = cssVar('--p-paper-line-200', '#e8e2d5')
     if (ctx.roundRect) {
       ctx.beginPath()
       ctx.roundRect(40, 40, c.width - 80, c.height - 80, 16)
@@ -97,10 +98,10 @@ export function StatsView() {
       ctx.fillRect(40, 40, c.width - 80, c.height - 80)
       ctx.strokeRect(40, 40, c.width - 80, c.height - 80)
     }
-    ctx.fillStyle = '#211e1a'
+    ctx.fillStyle = cssVar('--p-ink-900', '#211e1a')
     ctx.font = '700 34px sans-serif'
     ctx.fillText('复盘节奏 · 摘要', 80, 110)
-    ctx.fillStyle = '#736e66'
+    ctx.fillStyle = cssVar('--p-ink-600', '#66625a')
     ctx.font = '18px sans-serif'
     ctx.fillText(`近 ${windowMonths} 个月 · 导出于 ${todayLocal()} · 共 ${total} 份档案`, 80, 145)
 
@@ -112,24 +113,24 @@ export function StatsView() {
     ]
     stats.forEach(([label, num], i) => {
       const x = 80 + i * 220
-      ctx.fillStyle = '#211e1a'
+      ctx.fillStyle = cssVar('--p-ink-900', '#211e1a')
       ctx.font = '700 56px sans-serif'
       ctx.fillText(num, x, 250)
-      ctx.fillStyle = '#736e66'
+      ctx.fillStyle = cssVar('--p-ink-600', '#66625a')
       ctx.font = '18px sans-serif'
       ctx.fillText(label, x, 285)
     })
 
     const maxReviews = Math.max(1, ...trend.map((b) => b.reviews))
-    ctx.fillStyle = '#736e66'
+    ctx.fillStyle = cssVar('--p-ink-600', '#66625a')
     ctx.font = '18px sans-serif'
     ctx.fillText('月度档案数', 80, 360)
     trend.forEach((b, i) => {
       const x = 80 + i * ((c.width - 160) / trend.length)
       const h = (b.reviews / maxReviews) * 180
-      ctx.fillStyle = '#e8833a'
+      ctx.fillStyle = cssVar('--p-amber-400', '#d86018')
       ctx.fillRect(x, 560 - h, 36, h)
-      ctx.fillStyle = '#736e66'
+      ctx.fillStyle = cssVar('--p-ink-600', '#66625a')
       ctx.font = '14px sans-serif'
       ctx.fillText(b.month.slice(2), x, 585)
     })

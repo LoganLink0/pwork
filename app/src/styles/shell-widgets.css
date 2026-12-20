@@ -128,12 +128,12 @@
   border-radius: 50%;
   background: none;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(232, 131, 58, 0.35);
+  box-shadow: 0 4px 16px rgba(216, 96, 24, 0.35);
   transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
 .little-p:hover {
   transform: scale(1.08);
-  box-shadow: 0 6px 20px rgba(232, 131, 58, 0.45);
+  box-shadow: 0 6px 20px rgba(216, 96, 24, 0.45);
 }
 .little-p img {
   width: 48px;
@@ -203,7 +203,7 @@
   position: absolute;
   inset: -10px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 131, 58, 0.55), rgba(232, 131, 58, 0) 70%);
+  background: radial-gradient(circle, rgba(216, 96, 24, 0.55), rgba(216, 96, 24, 0) 70%);
   opacity: 0;
   pointer-events: none;
   z-index: -1;

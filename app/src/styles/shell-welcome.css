@@ -888,7 +888,7 @@ html[data-theme='dark'] #isle-dock .isle-bar {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgb(232, 131, 58);
+  background: rgb(216, 96, 24);
   pointer-events: none;
 }
 /* 竖排内容：flex 纵向居中——P 上、状态词纵排（逐字直立、无空格紧凑串「小P在」）、

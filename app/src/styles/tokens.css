@@ -31,11 +31,11 @@
   --p-ink-600: #66625a;
   /* 弱化文字也是正文（时间戳/提示 13px）：3.2 暖底上原 #736e66 仅 4.57 余量薄，加深到 5.14 */
   --p-ink-580: #6b665e;
-  /* 琥珀强调（唯一强调色） */
-  --p-amber-400: #e8833a;
-  /* 实心按钮底色：白字压 #b0500f 实测 5.25:1（AA）。深浅主题共用，按主题调浅会跌破 4.5:1 */
-  --p-amber-700: #b0500f;
-  --p-amber-650: #a34e12;
+  /* 琥珀强调（唯一强调色，REFERENCE_VI 对齐：品牌主橙 #d86018） */
+  --p-amber-400: #d86018;
+  /* 实心按钮底色：白字压深档实测 ≥4.5:1（AA）。深浅主题共用，按主题调浅会跌破 4.5:1 */
+  --p-amber-700: #a8480f;
+  --p-amber-650: #9f440e;
   /* 类别标记四色（仅边线与 12px 标签；3.2 批暖底上 cat-need 原值 4.10 不达 AA，加深 4.97） */
   --p-green-700: #2f7d52;
   --p-rust-700: #a5512f;
@@ -44,6 +44,13 @@
   /* 语义 */
   --p-danger-600: #b8443a;
   --p-white: #ffffff;
+
+  /* ======= 数据可视化分类色板（REFERENCE_VI 对齐，亮色版）=======
+     四色序列：品牌橙 / 金 / 青绿 / 蓝灰——图表、热力、进度类可视化统一消费 */
+  --p-viz-1: #d86018;
+  --p-viz-2: #d8a830;
+  --p-viz-3: #00a890;
+  --p-viz-4: #6078a8;
 
   /* ======= 语义层（名字自 v3 保持不变，组件零改动） ======= */
   --bg: var(--p-paper-100);
@@ -59,7 +66,7 @@
   --accent: var(--p-amber-400);
   --accent-deep: var(--p-amber-700);
   --accent-text: var(--p-amber-650);
-  --accent-soft: rgba(232, 131, 58, 0.10); /* 悬停底统一（原各处手写 color-mix 8% 值不统一） */
+  --accent-soft: rgba(216, 96, 24, 0.10); /* 悬停底统一（原各处手写 color-mix 8% 值不统一） */
 
   /* 类别标记色（仅边线与 12px 标签） */
   --cat-good: var(--p-green-700);
@@ -70,6 +77,12 @@
   /* 语义 */
   --danger: var(--p-danger-600);
   --ok: var(--p-green-700);
+
+  /* 数据可视化分类色（图表/热力/进度统一消费，暗色两块成对映射） */
+  --viz-1: var(--p-viz-1);
+  --viz-2: var(--p-viz-2);
+  --viz-3: var(--p-viz-3);
+  --viz-4: var(--p-viz-4);
 
   /* 模块标记（PRD §5.2，复用取值） */
   --m-input: var(--cat-insight); /* 输入 = 蓝 */
@@ -86,8 +99,8 @@
 
   /* ======= 状态键（交互态是一等公民；组件逐步迁移，未迁移处行为不变） ======= */
   --accent-hovered: var(--p-amber-650); /* 悬停：比 base 深一档 */
-  --accent-pressed: #8a4210; /* 按压：再深一档（白字对比更高，安全） */
-  --accent-disabled: #f2c49a; /* 禁用：降饱和降对比（WCAG 对禁用态豁免） */
+  --accent-pressed: #8a3d0c; /* 按压：再深一档（白字对比更高，安全） */
+  --accent-disabled: #f0b588; /* 禁用：降饱和降对比（WCAG 对禁用态豁免） */
 
   /* ======= 字体：全局唯一字族（--font-body-override 为偏好中心覆盖口，缺省走系统栈）======= */
   --font-body: var(--font-body-override, -apple-system, 'PingFang SC', 'MiSans', 'HarmonyOS Sans SC',
@@ -145,7 +158,7 @@
 
   /* ======= 焦点环（双层：实色环承担可见性 5.25，外晕只作柔化；暗色用亮环） ======= */
   --ring: var(--accent-deep);
-  --ring-soft: rgba(232, 131, 58, 0.18);
+  --ring-soft: rgba(216, 96, 24, 0.18);
 
   /* ======= 布局 ======= */
   --content-w: 1200px;
@@ -169,15 +182,20 @@
   /* 暗色语义红（外部审查 P1：原沿用亮色 #b8443a 对暗底仅 3.05–3.31 不达 AA——
      2026-11-16 实测修正，#ef9a90 对暗底 8.17） */
   --p-d-danger-500: #ef9a90;
-  --p-d-amber-400: #e8833a;
-  --p-d-amber-300: #eda868;
+  --p-d-amber-400: #d86018;
+  --p-d-amber-300: #e88048;
   --p-d-green-400: #5aab7f;
   --p-d-rust-400: #d3805c;
   --p-d-blue-400: #6d9cc7;
   --p-d-red-400: #c47a7a;
   /* 暗色状态键（悬停提亮一档，按压压暗一档） */
-  --p-d-amber-350: #f09a5c;
-  --p-d-amber-500: #d97426;
+  --p-d-amber-350: #e89048;
+  --p-d-amber-500: #c45818;
+  /* 数据可视化分类色板（暗色版，与亮色四色成对） */
+  --p-d-viz-1: #d87830;
+  --p-d-viz-2: #e0b040;
+  --p-d-viz-3: #20b8a0;
+  --p-d-viz-4: #7890b8;
 }
 
 /* ======= 暗色 · 显式选择（偏好中心 data-theme='dark'）======= */
@@ -193,7 +211,7 @@
   --ink-faint: var(--p-d-ink-450);
   --accent: var(--p-d-amber-400);
   --accent-text: var(--p-d-amber-300);
-  --accent-soft: rgba(232, 131, 58, 0.12);
+  --accent-soft: rgba(216, 96, 24, 0.12);
   --accent-hovered: var(--p-d-amber-350);
   --accent-pressed: var(--p-d-amber-500);
   --accent-disabled: #6b5645; /* 禁用：暗底降对比（WCAG 对禁用态豁免） */
@@ -202,6 +220,10 @@
   --cat-insight: var(--p-d-blue-400);
   --cat-action: var(--p-d-red-400);
   --ok: var(--p-d-green-400);
+  --viz-1: var(--p-d-viz-1);
+  --viz-2: var(--p-d-viz-2);
+  --viz-3: var(--p-d-viz-3);
+  --viz-4: var(--p-d-viz-4);
   /* 暗色语义红（外部审查 P1：原沿用亮色 #b8443a 对暗底仅 3.05–3.31 不达 AA——
      2026-11-16 实测修正，#ef9a90 对暗底 8.17） */
   --danger: var(--p-d-danger-500);
@@ -218,7 +240,7 @@
   --raised-2: var(--shadow-2);
   --raised-3: var(--shadow-pop);
   --ring: var(--accent);
-  --ring-soft: rgba(232, 131, 58, 0.25);
+  --ring-soft: rgba(216, 96, 24, 0.25);
 }
 
 /* ======= 暗色 · 跟随系统（与 data-theme 块逐项一致；漂移由校验器断言） ======= */
@@ -235,7 +257,7 @@
     --ink-faint: var(--p-d-ink-450);
     --accent: var(--p-d-amber-400);
     --accent-text: var(--p-d-amber-300);
-    --accent-soft: rgba(232, 131, 58, 0.12);
+    --accent-soft: rgba(216, 96, 24, 0.12);
     --accent-hovered: var(--p-d-amber-350);
     --accent-pressed: var(--p-d-amber-500);
     --accent-disabled: #6b5645; /* 禁用：暗底降对比（WCAG 对禁用态豁免） */
@@ -244,6 +266,10 @@
     --cat-insight: var(--p-d-blue-400);
     --cat-action: var(--p-d-red-400);
     --ok: var(--p-d-green-400);
+    --viz-1: var(--p-d-viz-1);
+    --viz-2: var(--p-d-viz-2);
+    --viz-3: var(--p-d-viz-3);
+    --viz-4: var(--p-d-viz-4);
     --danger: var(--p-d-danger-500);
     --fg-page: var(--ink);
     --fg-card: var(--ink);
@@ -258,6 +284,6 @@
     --raised-2: var(--shadow-2);
     --raised-3: var(--shadow-pop);
     --ring: var(--accent);
-    --ring-soft: rgba(232, 131, 58, 0.25);
+    --ring-soft: rgba(216, 96, 24, 0.25);
   }
 }

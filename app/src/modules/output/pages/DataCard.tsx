@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gatherReportData, type ReportData, type ReportMode } from '../../../engine/reportData'
 import { todayLocal } from '../../../engine/datetime'
+import { cssVar } from '../../../engine/brand'
 
 /** 数据快照卡片（输出 O3）：闭环率/目标/洞察 → 分享卡片图（Canvas，复用 v3 配色） */
 export function DataCard() {
@@ -36,7 +37,7 @@ export function DataCard() {
     const ctx = canvas.getContext('2d')!
     ctx.fillStyle = '#faf9f7'
     ctx.fillRect(0, 0, W, H)
-    ctx.fillStyle = '#211e1a'
+    ctx.fillStyle = cssVar('--p-ink-900', '#211e1a')
     ctx.font = '700 44px -apple-system, "PingFang SC", sans-serif'
     ctx.textBaseline = 'top'
     ctx.fillText(`PWORK ${mode === 'weekly' ? '周报' : '月报'}快照`, 72, 72)
@@ -53,13 +54,13 @@ export function DataCard() {
       const x = 72 + (i % 2) * 440
       const y = 200 + Math.floor(i / 2) * 170
       ctx.fillStyle = '#ffffff'
-      ctx.strokeStyle = '#e6e4df'
+      ctx.strokeStyle = cssVar('--p-paper-line-200', '#e8e2d5')
       ctx.lineWidth = 1
       ctx.fillRect(x, y, 400, 140)
       ctx.strokeRect(x, y, 400, 140)
-      ctx.fillStyle = '#e8833a'
+      ctx.fillStyle = cssVar('--p-amber-400', '#d86018')
       ctx.fillRect(x, y, 6, 140)
-      ctx.fillStyle = '#211e1a'
+      ctx.fillStyle = cssVar('--p-ink-900', '#211e1a')
       ctx.font = '700 52px -apple-system, sans-serif'
       ctx.fillText(v, x + 32, y + 34)
       ctx.fillStyle = '#97928a'

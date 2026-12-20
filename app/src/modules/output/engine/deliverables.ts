@@ -28,17 +28,17 @@ const BASE_CSS = `
   .wrap { max-width:800px; margin:0 auto }
   h1 { font-size:26px; margin:0 0 6px }
   .meta { color:#66625a; font-size:13px; margin-bottom:24px }
-  h2 { font-size:17px; border-left:3px solid #e8833a; padding-left:10px; margin:26px 0 10px }
+  h2 { font-size:17px; border-left:3px solid #d86018; padding-left:10px; margin:26px 0 10px }
   ul { margin:6px 0; padding-left:22px }
   li { margin:7px 0; line-height:1.75; font-size:14.5px }
   .lead { background:#faf9f7; border-radius:8px; padding:12px 16px; font-size:14px; line-height:1.8 }
-  .chips span { display:inline-block; border:1px solid #e6c8b2; background:#fdf3ec; color:#a34e12; border-radius:999px; padding:3px 12px; margin:3px 6px 3px 0; font-size:13px }
+  .chips span { display:inline-block; border:1px solid #e6c8b2; background:#fdf3ec; color:#9f440e; border-radius:999px; padding:3px 12px; margin:3px 6px 3px 0; font-size:13px }
   .hint { color:#97928a; font-size:12px; line-height:1.7 }
   table { width:100%; border-collapse:collapse; font-size:13.5px }
   th { background:#211e1a; color:#fff; text-align:left; padding:8px 10px; font-weight:600 }
   td { border-bottom:1px solid #e6e4df; padding:8px 10px; vertical-align:top; line-height:1.6 }
   .s5 { color:#2f7d52; font-weight:700 }
-  .s3 { color:#b0500f; font-weight:700 }
+  .s3 { color:#a8480f; font-weight:700 }
   .s0 { color:#b8443a; font-weight:700 }
   .foot { margin-top:34px; color:#97928a; font-size:11px; text-align:center }
   @media print { body { padding:0 } }

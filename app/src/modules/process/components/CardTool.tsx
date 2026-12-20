@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { todayLocal } from '../../../engine/datetime'
+import { cssVar } from '../../../engine/brand'
 
-/** 文字生成卡片图：Canvas 按 v3 配色渲染分享卡片（PNG 下载） */
+/** 文字生成卡片图：Canvas 按设计令牌渲染分享卡片（PNG 下载） */
 const CARD_W = 1000
 const CARD_H = 1250
 
@@ -17,13 +18,13 @@ export function CardTool() {
     canvas.width = CARD_W
     canvas.height = CARD_H
     const ctx = canvas.getContext('2d')!
-    // v3「冷静的工作台」同源配色（Canvas 无法读 CSS 变量，此处为 tokens 字面量）
-    ctx.fillStyle = '#faf9f7'
+    // 同源配色：Canvas 经 cssVar 运行时读 tokens.css 令牌
+    ctx.fillStyle = cssVar('--p-paper-75', '#faf9f7')
     ctx.fillRect(0, 0, CARD_W, CARD_H)
-    ctx.fillStyle = '#e8833a'
+    ctx.fillStyle = cssVar('--p-amber-400', '#d86018')
     ctx.fillRect(64, 96, 8, 96)
     // 标题
-    ctx.fillStyle = '#211e1a'
+    ctx.fillStyle = cssVar('--p-ink-900', '#211e1a')
     ctx.font = '700 56px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.textBaseline = 'top'
     const titleText = title.trim() || 'PWORK 卡片'
