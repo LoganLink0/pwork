@@ -1,0 +1,243 @@
+<!--
+  PWORK 0.1.29 分享图：1:1 复刻 REFERENCE_VI「发布物料-版本公告套件」四卡拼贴版式。
+  画布白、卡片米白（含浅网格纹理）、吉祥物与图标为参考抠图（吉祥物透明底）。
+  导出：bash local/make-ref-replica.sh（headless 2048x1152）。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2048px; height: 1152px; overflow: hidden; position: relative; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #ffffff; color: #211e1a;
+  }
+  /* ===== 卡1 · 左上主公告横幅（米白 + 浅网格纹理） ===== */
+  .card-hero {
+    position: absolute; left: 16px; top: 16px; width: 1010px; height: 470px;
+    background:
+      repeating-linear-gradient(0deg, rgba(216,96,24,.04) 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(90deg, rgba(216,96,24,.04) 0 1px, transparent 1px 46px),
+      #faf6ef;
+    border-radius: 22px; overflow: hidden;
+  }
+  .card-hero .big-brand {
+    position: absolute; left: 56px; top: 44px;
+    font-size: 92px; font-weight: 900; color: #211e1a; letter-spacing: 2px; line-height: 1;
+  }
+  .card-hero .big-ver {
+    position: absolute; left: 56px; top: 148px;
+    font-size: 92px; font-weight: 900; color: #d86018; letter-spacing: 2px; line-height: 1;
+  }
+  .card-hero .slogan {
+    position: absolute; left: 60px; top: 262px;
+    font-size: 27px; font-weight: 600; color: #4a443e;
+  }
+  .card-hero .feat { position: absolute; top: 316px; width: 175px; text-align: center; }
+  .card-hero .feat .ico {
+    width: 60px; height: 60px; border-radius: 50%; background: #fbe3d0;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto;
+  }
+  .card-hero .feat .ico img { width: 60px; height: 60px; display: block; border-radius: 50%; }
+  .card-hero .feat .name { font-size: 21px; font-weight: 600; color: #2b2622; margin-top: 12px; }
+  .card-hero .feat-div { position: absolute; top: 316px; width: 1px; height: 130px; background: #e2d9cc; }
+  .card-hero .foot-brand {
+    position: absolute; left: 60px; bottom: 18px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .card-hero .foot-brand img { width: 44px; height: 46px; display: block; }
+  .card-hero .foot-brand b { font-size: 25px; letter-spacing: 1px; color: #211e1a; }
+  .card-hero .foot-brand .div { width: 1px; height: 28px; background: #d8d2c6; }
+  .card-hero .foot-brand span { font-size: 17px; color: #97928a; }
+  /* 吉祥物（参考抠图透明底，原位） */
+  .mascot { position: absolute; right: 60px; top: 30px; width: 400px; height: 420px; }
+  .mascot img { width: 100%; height: 100%; display: block; }
+
+  /* ===== 卡2 · 右上应用内更新弹窗 ===== */
+  .card-popup {
+    position: absolute; left: 1425px; top: 24px; width: 607px; height: 640px;
+    background: #fff; border-radius: 22px; border: 1px solid #eee8de;
+    box-shadow: 0 16px 48px rgba(43,38,34,.16); padding: 26px 32px;
+  }
+  .card-popup .app-head { display: flex; align-items: center; gap: 12px; }
+  .card-popup .app-head img { width: 58px; height: 58px; display: block; }
+  .card-popup .app-head b { font-size: 24px; letter-spacing: 1px; color: #211e1a; }
+  .card-popup .app-head .x { margin-left: auto; font-size: 22px; color: #b5aea4; }
+  .card-popup .ver-line { margin-top: 24px; font-size: 66px; font-weight: 900; color: #211e1a; }
+  .card-popup .ver-line em { font-style: normal; color: #d86018; }
+  .card-popup .pop-slogan { font-size: 24px; color: #4a443e; margin-top: 10px; font-weight: 600; }
+  .card-popup .upd { display: flex; gap: 24px; margin-top: 26px; align-items: flex-start; }
+  .card-popup .upd + .upd { margin-top: 22px; }
+  .card-popup .upd img { width: 70px; height: 70px; display: block; flex: none; border-radius: 50%; }
+  .card-popup .upd .u-t { font-size: 24px; font-weight: 700; color: #211e1a; }
+  .card-popup .upd .u-d { font-size: 17px; color: #97928a; margin-top: 6px; }
+  .card-popup .btns { display: flex; gap: 14px; margin-top: 24px; }
+  .card-popup .btns .b1 {
+    flex: 1.6; height: 70px; background: #d86018; border-radius: 12px;
+    color: #fff; font-size: 23px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-popup .btns .b2 {
+    flex: 1; height: 70px; background: #f3f0ea; border-radius: 12px;
+    color: #4a443e; font-size: 23px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== 卡3 · 左下更新日志条 ===== */
+  .card-log {
+    position: absolute; left: 16px; top: 516px; width: 960px; height: 128px;
+    background: #faf6ef; border-radius: 18px;
+    display: flex; align-items: center; padding: 0 36px;
+  }
+  .card-log .log-label { font-size: 15px; color: #97928a; }
+  .card-log .log-date { font-size: 54px; font-weight: 900; color: #211e1a; font-family: Consolas, monospace; letter-spacing: 2px; margin-top: 2px; }
+  .card-log .v-div { width: 1px; height: 64px; background: #e0d9cc; margin: 0 32px; }
+  .card-log .v-name { font-size: 26px; font-weight: 800; color: #211e1a; }
+  .card-log .v-num { font-size: 26px; font-weight: 800; color: #d86018; }
+  .chips { display: flex; gap: 12px; margin-left: 28px; }
+  .chip { border-radius: 999px; padding: 7px 18px; font-size: 17px; font-weight: 700; color: #fff; }
+  .chip.g { background: #4d9e6a; }
+  .chip.o { background: #d86018; }
+  .chip.b { background: #4a7db5; }
+  .card-log .deco {
+    margin-left: auto; width: 120px; height: 84px; border-radius: 12px; background: #fbe3d0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #a8480f; text-align: center; line-height: 1.6;
+  }
+
+  /* ===== 卡4 · 右下深色数据条 ===== */
+  .card-dark {
+    position: absolute; left: 985px; top: 516px; width: 505px; height: 128px;
+    background: #2a221c; border-radius: 18px;
+    display: flex; align-items: center; gap: 24px; padding: 0 32px;
+  }
+  .card-dark img { width: 72px; height: 80px; display: block; flex: none; }
+  .card-dark .t1 { font-size: 27px; font-weight: 800; color: #fff; }
+  .card-dark .t2 { font-size: 16px; color: #b3afa5; margin-top: 8px; }
+
+  /* ===== 底部整幅橙横幅 ===== */
+  .band {
+    position: absolute; left: 16px; top: 664px; width: 2016px; height: 472px;
+    background: #d86018; border-radius: 20px; overflow: hidden;
+  }
+  .band .left-note { position: absolute; left: 56px; top: 170px; }
+  .band .left-note .l1 { font-size: 26px; color: rgba(255,245,238,.95); line-height: 1.5; }
+  .band .left-note .bar { width: 56px; height: 6px; background: rgba(255,255,255,.7); margin-top: 18px; border-radius: 3px; }
+  .band .center { position: absolute; left: 0; right: 0; top: 150px; text-align: center; }
+  .band .center .play {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 88px; height: 88px; border-radius: 50%; background: rgba(43,38,34,.35);
+    margin: 0 26px; vertical-align: middle;
+  }
+  .band .center .play::after {
+    content: ""; display: block; margin-left: 8px;
+    border-left: 30px solid #fff; border-top: 19px solid transparent; border-bottom: 19px solid transparent;
+  }
+  .band .center .big { font-size: 92px; font-weight: 900; color: #fff; letter-spacing: 2px; vertical-align: middle; }
+  .band .center .slog { font-size: 25px; color: rgba(255,245,238,.95); margin-top: 22px; font-weight: 600; }
+  .band .big-p { position: absolute; right: 90px; top: 80px; width: 320px; height: 380px; }
+  .band .big-p img { width: 100%; height: 100%; display: block; }
+  .band .big-p b {
+    position: absolute; left: 96px; bottom: 26px;
+    font-size: 30px; color: #fff; letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+  <!-- 卡1 · 左上主公告横幅 -->
+  <div class="card-hero">
+    <div class="big-brand">PWORK</div>
+    <div class="big-ver">0.1.29</div>
+    <div class="slogan">本地优先 · 数据只属于你</div>
+    <div class="feat" style="left: 60px;">
+      <div class="ico"><img src="ref-assets/icon-1.png" alt=""></div>
+      <div class="name">浏览器剪藏</div>
+    </div>
+    <div class="feat" style="left: 250px;">
+      <div class="ico"><img src="ref-assets/icon-2.png" alt=""></div>
+      <div class="name">AI agent 写入</div>
+    </div>
+    <div class="feat" style="left: 440px;">
+      <div class="ico"><img src="ref-assets/icon-3.png" alt=""></div>
+      <div class="name">自动配对入库</div>
+    </div>
+    <div class="feat-div" style="left: 228px;"></div>
+    <div class="feat-div" style="left: 422px;"></div>
+    <div class="foot-brand">
+      <img src="ref-assets/logo-round.png" alt=""><b>PWORK</b>
+      <span class="div"></span><span>更自由的数字生活</span>
+    </div>
+    <div class="mascot"><img src="ref-assets/mascot.png" alt=""></div>
+  </div>
+
+  <!-- 卡2 · 右上应用内更新弹窗 -->
+  <div class="card-popup">
+    <div class="app-head">
+      <img src="ref-assets/popup-p.png" alt=""><b>PWORK</b><span class="x">✕</span>
+    </div>
+    <div class="ver-line">PWORK <em>0.1.29</em></div>
+    <div class="pop-slogan">本地优先 · 数据只属于你</div>
+    <div class="upd">
+      <img src="ref-assets/popup-ico-1.png" alt="">
+      <div><div class="u-t">浏览器剪藏插件</div><div class="u-d">任意网页一键收进条目库</div></div>
+    </div>
+    <div class="upd">
+      <img src="ref-assets/popup-ico-2.png" alt="">
+      <div><div class="u-t">安装即自动配对</div><div class="u-d">令牌自动索取，零手动步骤</div></div>
+    </div>
+    <div class="upd">
+      <img src="ref-assets/popup-ico-3.png" alt="">
+      <div><div class="u-t">今日页重排</div><div class="u-d">完成节奏热力卡与速记并排</div></div>
+    </div>
+    <div class="btns">
+      <div class="b1">查看完整日志</div>
+      <div class="b2">稍后</div>
+    </div>
+  </div>
+
+  <!-- 卡3 · 左下更新日志条 -->
+  <div class="card-log">
+    <div>
+      <div class="log-label">更新日志</div>
+      <div class="log-date">2026.12.20</div>
+    </div>
+    <div class="v-div"></div>
+    <div>
+      <div><span class="v-name">PWORK</span> <span class="v-num">0.1.29</span></div>
+      <div class="chips">
+        <span class="chip g">稳定版</span>
+        <span class="chip o">新功能</span>
+        <span class="chip b">修复</span>
+      </div>
+    </div>
+    <div class="deco">本地优先<br>数据只属于你</div>
+  </div>
+
+  <!-- 卡4 · 右下深色数据条 -->
+  <div class="card-dark">
+    <img src="ref-assets/dark-icon.png" alt="">
+    <div>
+      <div class="t1">你的数据，只在你手里</div>
+      <div class="t2">本地存储 · 端到端加密 · 永远属于你</div>
+    </div>
+  </div>
+
+  <!-- 底部整幅橙横幅 -->
+  <div class="band">
+    <div class="left-note">
+      <div class="l1">更私密<br>更高效的工作方式</div>
+      <div class="bar"></div>
+    </div>
+    <div class="center">
+      <span class="big">PWORK</span><span class="play"></span><span class="big">0.1.29</span>
+      <div class="slog">本地优先 · 数据只属于你</div>
+    </div>
+    <div class="big-p">
+      <img src="ref-assets/big-p.png" alt="">
+      <b>PWORK</b>
+    </div>
+  </div>
+</body>
+</html>
