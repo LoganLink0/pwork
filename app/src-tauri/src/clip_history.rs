@@ -283,6 +283,7 @@ enum ClipProbeError {
   Failed(String),
 }
 
+#[cfg(windows)]
 impl From<String> for ClipProbeError {
   fn from(e: String) -> Self {
     ClipProbeError::Failed(e)

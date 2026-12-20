@@ -323,6 +323,7 @@ fn is_anchor_hidden(a: &tauri::WebviewWindow) -> bool {
 /// tao 创建顶层窗即加 APPWINDOW 且样式重算会写回（conf skipTaskbar 在本环境未生效），
 /// ITaskbarList::DeleteTab 只删底部按钮、Alt-Tab 与分组预览仍列——剥掉 APPWINDOW
 /// 才是彻底退出（TOOLWINDOW 位创建时已有，两者并存时 APPWINDOW 优先级更高）
+#[cfg(windows)]
 pub fn strip_all_companion_appwindow(app: &AppHandle) {
   for label in ["wheel", "isle", "isle-anchor", "palette"] {
     if let Some(w) = app.get_webview_window(label) {
@@ -348,6 +349,10 @@ pub fn strip_all_companion_appwindow(app: &AppHandle) {
     }
   }
 }
+
+/// 非 Windows 无任务栏样式问题，实现为空（保持调用方跨平台不变）
+#[cfg(not(windows))]
+pub fn strip_all_companion_appwindow(_app: &AppHandle) {}
 
 /// 问小 P 独立窗可见性：打开期间锚点悬停呼出让路（呼出会抢焦点打断输入）
 fn palette_visible(app: &AppHandle) -> bool {
