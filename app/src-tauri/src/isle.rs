@@ -975,7 +975,16 @@ fn snap_top_inner(app: &AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn isle_anchor_snap_top(app: AppHandle) -> Result<(), String> {
-  snap_top_inner(&app)
+  // 吸附置顶的实现依赖 Win32 窗口定位，非 Windows 平台不支持（保持命令跨平台注册）
+  #[cfg(windows)]
+  {
+    snap_top_inner(&app)
+  }
+  #[cfg(not(windows))]
+  {
+    let _ = app;
+    Ok(())
+  }
 }
 
 /// 设置开关「关」：锚点+本体全部隐藏（屏上无任何物）。
