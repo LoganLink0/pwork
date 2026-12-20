@@ -10,7 +10,6 @@ import { RECURRENCE_DAYS, RECURRENCE_LABEL, type RecurrenceInterval } from '../d
 import { Icon } from '../components/shell/icons'
 import { Select } from '../components/ui/Select'
 import { DatePicker } from '../components/ui/DatePicker'
-import { HeatStrip } from '../components/ui/HeatStrip'
 import { toast } from '../engine/toast'
 import { confirmDialog } from '../engine/confirm'
 import type { TaskItem, TaskLane, TaskOriginKind } from '../types/models'
@@ -66,14 +65,6 @@ function OriginBadge({ task }: { task: { origin?: TaskItem['origin'] } }) {
       {label}
     </Link>
   )
-}
-
-/**
- * 完成热力条（1.5 批习惯追踪）：近 12 周（84 天）逐日完成次数——组件抽至
- * components/ui/HeatStrip.tsx（0.1.29 统一批：首页「完成节奏」同源复用）
- */
-function HabitHeatStrip({ tasks, today }: { tasks: TaskItem[]; today: string }) {
-  return <HeatStrip tasks={tasks} today={today} />
 }
 
 export function Tasks() {
@@ -443,9 +434,6 @@ export function Tasks() {
           </button>
         </div>
       </div>
-
-      {/* 完成热力条（1.5 批习惯追踪）：近 12 周逐日完成次数，有循环完成记录才出现 */}
-      <HabitHeatStrip tasks={tasks} today={today} />
 
       <div className="quick-add" data-testid="quick-add">
         <span className="qa-plus" aria-hidden>＋</span>
