@@ -108,7 +108,6 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "target/release/pwork-nm-host.exe": "resources/pwork-nm-host.exe",
       "../../worker/src": "worker/src",
       "../../worker/scripts": "worker/scripts",
       "../../worker/package.json": "worker/package.json",

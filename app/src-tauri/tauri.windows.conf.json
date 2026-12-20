@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "target/release/pwork-nm-host.exe": "resources/pwork-nm-host.exe"
+    }
+  }
+}
