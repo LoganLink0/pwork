@@ -229,4 +229,13 @@ describe('工作台壳（W1）', () => {
     // 公开入口已撤：侧边栏与命令面板不再出现
     expect(within(screen.getByLabelText('主导航')).queryByRole('link', { name: /设计系统样例/ })).not.toBeInTheDocument()
   })
+
+  it('侧栏不再有「最近打开」分组（0.1.29 评估移除：全量导航下无增量价值，用户拍板）', async () => {
+    render(<App />)
+    await screen.findByLabelText('主导航')
+    const nav = within(screen.getByLabelText('主导航'))
+    expect(nav.queryByText('最近打开')).not.toBeInTheDocument()
+    // 引擎已移除：任何导航路径下都不再有该分组的时钟图标历史入口
+    expect(nav.queryAllByRole('link', { name: /时钟/ })).toHaveLength(0)
+  })
 })

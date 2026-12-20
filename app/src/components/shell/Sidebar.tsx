@@ -1,12 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink } from 'react-router-dom'
 import { MODULE_NAV, WORKSPACE_NAV } from '../../content/nav'
 import { Icon } from './icons'
 import { useNotes } from '../../store/notes'
 import { useCollect } from '../../store/collect'
 import { useTasks } from '../../store/tasks'
 import { useUi } from '../../store/ui'
-import { loadRecent, recordRecent, subscribeRecent } from '../../engine/recentOpen'
 import type { ThemePref } from '../../engine/appearance'
 
 const OPEN_KEY = 'pwork-nav-open'
@@ -26,7 +25,7 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
 const ANNOUNCES = [
   {
     title: `${__APP_VERSION__} 更新`,
-    desc: '性能整批提升：抓取/检索/启动全面提速；问小 P 可调语气',
+    desc: '今日页重排：完成节奏热力图、今天的速记；浏览器剪藏插件上线',
     to: 'https://loganlink0.github.io/pwork/#changelog',
     internal: false,
   },
@@ -124,8 +123,6 @@ export function Sidebar() {
   const theme = useUi((s) => s.theme)
   const setTheme = useUi((s) => s.setTheme)
   const [open, setOpen] = useState<Record<string, boolean>>(() => loadOpen())
-  const location = useLocation()
-  const recent = useSyncExternalStore(subscribeRecent, loadRecent, () => [])
 
   const countOf = (from: 'notes' | 'sources' | undefined): number | null => {
     if (from === 'notes') return noteCount || null
@@ -136,11 +133,6 @@ export function Sidebar() {
   useEffect(() => {
     localStorage.setItem(OPEN_KEY, JSON.stringify(open))
   }, [open])
-
-  // 路由变化：记录「最近打开」（列表经 useSyncExternalStore 订阅自动刷新）
-  useEffect(() => {
-    recordRecent(location.pathname)
-  }, [location.pathname])
 
   const toggle = (key: string) =>
     setOpen((o) => ({ ...o, [key]: !(o[key] ?? true) }))
@@ -210,25 +202,6 @@ export function Sidebar() {
           </NavLink>
         ),
       )}
-
-      {(() => {
-        const visible = recent.filter((it) => it.path !== location.pathname).slice(0, 3)
-        if (visible.length === 0) return null
-        return (
-          <>
-            <div className="nav-group">最近打开</div>
-            {/* nav-sub 容器与子模块同款左缘：三项缩进到「速记/信息日报」的层级（用户拍板） */}
-            <div className="nav-sub">
-              {visible.map((it) => (
-                <NavLink key={it.path} to={it.path} className="nav-item nav-recent">
-                  <span className="ico" aria-hidden><Icon name="clock" size={14} /></span>
-                  {it.label}
-                </NavLink>
-              ))}
-            </div>
-          </>
-        )
-      })()}
 
       <div className="spacer" />
       <NavLink to="/help" className={({ isActive }) => `nav-item mark-workspace${isActive ? ' active' : ''}`}>

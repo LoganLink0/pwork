@@ -65,8 +65,7 @@ img.mark {
 
 .nav-group {
   /* 分类标题（输入/工作区等）与子模块项拉开层级：字号提升 + 保持弱化色。
-     上间距 10px（3.2 批：21 行侧栏要在 900px 视口首屏容纳「最近打开」全组，
-     首轮 16→12 不可感知被用户打回，一步收紧到位） */
+     上间距 10px：900px 视口下侧栏首屏完整容纳到主题切换（3.2 批收紧到位的值） */
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink-soft);
@@ -209,7 +208,7 @@ button.nav-item {
 }
 
 /* ---------- 侧栏底部新构件（WorkBuddy 学习批，2026-11-06）----------
-   公告轮播卡 / 最近打开分组 / 铃铛 + 主题并排行 */
+   公告轮播卡 / 铃铛 + 主题并排行 */
 
 /* 顶栏铃铛形态：无边框图标按钮（面板定位覆盖见 .bell-panel-top，声明在基础样式之后） */
 .bell-top {
@@ -434,16 +433,5 @@ button.nav-item {
 }
 .an-link:hover {
   text-decoration: underline;
-}
-
-/* 最近打开分组：弱化于主导航（字色淡一档、行高更紧） */
-.nav-recent {
-  font-size: var(--fs-xs);
-  color: var(--ink-faint);
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-.nav-recent:hover {
-  color: var(--ink-soft);
 }
 
