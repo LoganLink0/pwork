@@ -35,3 +35,4 @@ app/.tauri/
 local/
 docs/assets/promo-card.render.html
 .discipline.json
+REFERENCE_VI/
