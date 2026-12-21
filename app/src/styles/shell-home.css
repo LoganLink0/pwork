@@ -617,3 +617,12 @@ a.mcard .m-link:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* 今日速记空态引导（0.1.29 统一批，用户指认隐藏后右侧空洞 2026-12-19）：
+   今日页的记录入口引导常显 */
+.home-side-empty {
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+  line-height: 1.8;
+  padding: var(--sp-2) 4px;
+}

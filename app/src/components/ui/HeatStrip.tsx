@@ -7,7 +7,8 @@ import type { TaskItem } from '../../types/models'
  * 近 12 周（84 天）逐日完成次数，格子按周排列、颜色深浅表示当天完成的次数。
  * 完成事件两类都计（0.1.29 扩大数据源：只算循环任务 doneDates 会让内测期
  * 热力图永远不出现——用户实测 2026-12-18）：循环任务的 doneDates、
- * 非循环任务完成时的 closedAt（ISO 按本地日换算）。无任何完成记录返回 null。
+ * 非循环任务完成时的 closedAt（ISO 按本地日换算）。无完成记录时：card 形态显示空态
+ * 引导（两卡常显修订 2026-12-21），其余形态返回 null。
  * 悬停给日期与次数，纯展示。样式复用 shell-widgets.css 的 .heat-* 全局类。
  *
  * variant="card"（0.1.29 首页专用，用户指认小条塞全宽区块=没做设计 2026-12-18）：
@@ -45,6 +46,15 @@ export function HeatStrip({ tasks, today, variant }: { tasks: TaskItem[]; today:
     }
     return { cells, total, weekTotal, streak }
   }, [tasks, today])
+  if (total === 0 && variant === 'card') {
+    // 两卡常显修订（用户指认隐藏后右侧空洞 2026-12-21）：无完成记录时显示空态引导，
+    // 与「今天的速记」空态同款样式（.home-side-empty），不再整卡隐藏
+    return (
+      <div className="heat-card" data-testid="habit-heat" aria-label="近 12 周循环完成记录">
+        <div className="home-side-empty">还没有完成记录——去待办勾掉一件事，这里会长出你的节奏。</div>
+      </div>
+    )
+  }
   if (total === 0) return null
   const max = Math.max(...cells.map((c) => c.count), 1)
   const level = (n: number) => (n === 0 ? 0 : n === 1 ? 1 : Math.ceil((n / max) * 3))

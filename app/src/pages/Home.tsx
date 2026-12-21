@@ -249,18 +249,16 @@ export function Home() {
       </div>
 
       {/* 完成节奏 + 今日速记并排（0.1.29 统一批，用户拍板 A 2026-12-18）：执行轨迹回看 +
-          今天输入的实体回看，输入/执行两半闭合；card 大形态撑满所在半宽；
-          无任何完成记录/今日速记时对应卡隐藏（零噪音） */}
-      {loaded && (tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) || todayNotes.length > 0) && (
+          今天输入的实体回看，输入/执行两半闭合；card 大形态撑满所在半宽。
+          两卡常显（用户指认隐藏后右侧空洞 2026-12-19）：无记录时显示引导空态 */}
+      {loaded && (
         <>
           <div className="sec-title">完成节奏与今日速记</div>
           <div className="home-duo">
-            {tasks.some((t) => (t.doneDates?.length ?? 0) > 0 || (t.status === 'done' && t.closedAt)) && (
-              <HeatStrip variant="card" tasks={tasks} today={todayLocal(now)} />
-            )}
-            {todayNotes.length > 0 && (
-              <div className="home-aside" aria-label="今天的速记">
-                <div className="home-side-title">今天的速记</div>
+            <HeatStrip variant="card" tasks={tasks} today={todayLocal(now)} />
+            <div className="home-aside" aria-label="今天的速记">
+              <div className="home-side-title">今天的速记</div>
+              {todayNotes.length > 0 ? (
                 <div className="home-side-links">
                   {todayNotes.map((n) => (
                     <Link key={n.id} className="home-side-link" to={`/input/notes/${n.id}`}>
@@ -269,8 +267,10 @@ export function Home() {
                     </Link>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="home-side-empty">今天还没记速记——点右上「记一条」，想到什么随手记。</div>
+              )}
+            </div>
           </div>
         </>
       )}
