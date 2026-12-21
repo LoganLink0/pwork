@@ -14,6 +14,7 @@ import { probeFeedUrl } from '../engine/feedProbe'
 import { discoverLeads } from '../engine/sourceDiscover'
 import { probeYtdlp } from '../engine/ytdlp'
 import { confirmDialog } from '../../../engine/confirm'
+import { toast } from '../../../engine/toast'
 import { keywordFeedUrl } from '../engine/rss'
 import { isDesktopApp } from '../../../engine/platform'
 import { sourcesToOpml, parseOpml } from '../engine/opml'
@@ -478,7 +479,9 @@ export function Sources() {
                     type="button"
                     className="src-copy"
                     title={`点击复制该信源地址（${s.url}）`}
-                    onClick={() => { void navigator.clipboard.writeText(s.url); setMsg('已复制该信源链接') }}
+                    // 复制反馈走右上角 toast（2026-12-21 用户指正：run-banner 在文档流里会顶走布局，
+                    // 瞬时轻反馈应浮层呈现）——三处规范分工：toast 瞬时反馈 / corner 完成通知 / banner 页面级停留结果
+                    onClick={() => { void navigator.clipboard.writeText(s.url); toast('ok', '已复制该信源链接') }}
                   >
                     {s.name}
                   </button>
