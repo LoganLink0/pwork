@@ -16,7 +16,6 @@ import { probeYtdlp } from '../engine/ytdlp'
 import { confirmDialog } from '../../../engine/confirm'
 import { keywordFeedUrl } from '../engine/rss'
 import { isDesktopApp } from '../../../engine/platform'
-import { fmtLocal } from '../../../engine/datetime'
 import { sourcesToOpml, parseOpml } from '../engine/opml'
 import type { Source } from '../../../types/models'
 
@@ -24,24 +23,23 @@ function tierCls(tier: number): string {
   return tier === 1 ? 'tier-1' : tier === 1.5 ? 'tier-15' : 'tier-2'
 }
 
-function HealthCell({ s }: { s: Source }) {
+/** 抓取异常判定（2026-12-21 用户指令：健康列从表格收进右栏概览，异常可从右栏一键定位）：
+ *  连败中（active 且连败 ≥1）或已自动停用（非 active 且连败 ≥3）都算异常 */
+function isBadSource(s: Source): boolean {
+  return (s.active && s.health.failStreak > 0) || (!s.active && s.health.failStreak >= 3)
+}
+
+/** 异常原因悬停提示（健康列删除后，异常详情在「只看异常」筛选态的行内徽章上可达） */
+function badTip(s: Source): string {
   const stopped = !s.active && s.health.failStreak >= 3
-  const failing = s.health.failStreak > 0 && s.active
   // 失败分类（融合批）：区分「本地到不了（云端可救）」与「源可能停更」——避免误删还活着的源
   const cls = classifySourceError(s.health.lastError)
-  const tip = stopped
-    ? `连败 ${s.health.failStreak} 次自动停用。最近错误：${s.health.lastError ?? '未知'}${cls ? `。${cls.hint}` : ''}——换地址后点本行「启用」开关重新启用，失败计数会清零重新开始`
-    : s.health.lastError
-      ? `最近错误：${s.health.lastError}${cls ? `。${cls.hint}` : ''}`
-      : s.health.lastOkAt
-        ? `上次成功 ${fmtLocal(s.health.lastOkAt)}`
-        : '还没抓取过'
-  return (
-    <span title={tip}>
-      <span className={`health-dot ${stopped ? 'health-stopped' : failing ? 'health-fail' : 'health-ok'}`} />
-      {stopped ? '已停用' : failing ? `连败×${s.health.failStreak}` : '正常'}
-    </span>
-  )
+  if (stopped) {
+    return `连败 ${s.health.failStreak} 次自动停用。最近错误：${s.health.lastError ?? '未知'}${cls ? `。${cls.hint}` : ''}——换地址后点本行「启用」开关重新启用，失败计数会清零重新开始`
+  }
+  return s.health.lastError
+    ? `最近错误：${s.health.lastError}${cls ? `。${cls.hint}` : ''}`
+    : `连败 ${s.health.failStreak} 次`
 }
 
 const EMPTY_FORM: SourceInput = { name: '', url: '', domain: 'ai', tier: 1.5, kind: 'rss', filterKeywords: [] }
@@ -121,6 +119,9 @@ export function Sources() {
 
   const autoStopped = fetchState.summary?.results.filter((r) => r.autoStopped) ?? []
   const inactiveFail = sources.filter((s) => !s.active && s.health.failStreak >= 3)
+  // 抓取异常（2026-12-21 用户指令：健康列收进右栏概览，异常一键定位=筛选态只看异常行）
+  const badSources = useMemo(() => sources.filter(isBadSource), [sources])
+  const [onlyBad, setOnlyBad] = useState(false)
 
   const submit = async () => {
     if (!form) return
@@ -275,6 +276,12 @@ export function Sources() {
         </div>
       )}
       {msg && <div className="run-banner" data-testid="src-msg">{msg}</div>}
+      {onlyBad && (
+        <div className="run-banner" role="status">
+          正在显示 {badSources.length} 个抓取异常的信源。
+          <button type="button" className="mini-btn" style={{ marginLeft: 'var(--sp-2)' }} onClick={() => setOnlyBad(false)}>显示全部</button>
+        </div>
+      )}
 
       {/* 订阅发现横条：有线索才出现（近 30 天被你的信源反复转引的外部源头） */}
       {leadsBlock}
@@ -449,16 +456,32 @@ export function Sources() {
         <table className="src-table" data-testid="src-table">
           <thead>
             <tr>
-              <th>名称</th><th>分级</th><th>多推率</th><th>主题域</th><th>地址</th><th>健康</th><th>自检</th><th>近7天</th><th>启用</th><th></th>
+              <th>名称（点击即可复制信源链接）</th><th>分级</th><th>多推率</th><th>主题域</th><th>自检</th><th>近7天</th><th>启用</th><th></th>
             </tr>
           </thead>
           <tbody>
-            {sources.map((s) => (
+            {(onlyBad ? badSources : sources).map((s) => (
               <tr key={s.id} data-testid="src-row">
                 <td className="src-name">
+                  {onlyBad && isBadSource(s) && (
+                    <span
+                      className="tier-badge tier-1"
+                      title={badTip(s)}
+                      style={{ marginRight: 6 }}
+                    >
+                      {s.active ? `连败×${s.health.failStreak}` : '已停用'}
+                    </span>
+                  )}
                   {s.kind === 'ytdlp' && <span className="tier-badge tier-15" title="yt-dlp 信源：抓取时调本机 yt-dlp 拉投稿清单（标题+链接）" style={{ marginRight: 6 }}>yt</span>}
                   {s.kind !== 'ytdlp' && audioSources.has(s.id) && <span className="tier-badge tier-15" title="播客信源：条目带音频附件（只做发现与记录，播放请用播客客户端）" style={{ marginRight: 6 }}>播客</span>}
-                  {s.name}
+                  <button
+                    type="button"
+                    className="src-copy"
+                    title={`点击复制该信源地址（${s.url}）`}
+                    onClick={() => { void navigator.clipboard.writeText(s.url); setMsg('已复制该信源链接') }}
+                  >
+                    {s.name}
+                  </button>
                 </td>
                 <td>
                   <span
@@ -476,8 +499,6 @@ export function Sources() {
                   })()}
                 </td>
                 <td>{DOMAINS.find((d) => d.key === s.domain)?.label ?? s.domain}</td>
-                <td><span className="src-url" title={s.url}>{s.url}</span></td>
-                <td><HealthCell s={s} /></td>
                 <td>
                   {(() => {
                     const a = auditBySource.get(s.id)
@@ -531,6 +552,22 @@ export function Sources() {
             {audits.length > 0 && (
               <div className="kv"><span>产出健康</span><b>{auditGoods.length} 个</b></div>
             )}
+            {/* 抓取异常（2026-12-21 用户指令：健康列收进右栏；异常时点这里只看异常行，定位不用翻表） */}
+            <div className="kv">
+              <span>抓取异常</span>
+              {badSources.length > 0 ? (
+                <button
+                  type="button"
+                  className="src-bad-jump"
+                  title="点击只显示这些异常信源"
+                  onClick={() => setOnlyBad(true)}
+                >
+                  {badSources.length} 个 →
+                </button>
+              ) : (
+                <b style={{ color: 'var(--ok)' }}>0 个</b>
+              )}
+            </div>
             {inactiveFail.length > 0 && (
               <div className="kv"><span>连续失败 ≥3 次已自动停用</span><b>{inactiveFail.length} 个</b></div>
             )}

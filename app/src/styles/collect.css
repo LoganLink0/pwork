@@ -300,6 +300,9 @@
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   transition: background-color var(--dur-1) var(--ease);
+  /* 状态与数值列被挤压时禁止折行（2026-12-21 用户指认「正常/观察中」竖排折行视觉差）；
+     地址列已删，长内容只剩名称列，其自身已有 nowrap + 表格布局自动分配 */
+  white-space: nowrap;
 }
 .src-table tr:last-child td {
   border-bottom: none;
@@ -311,15 +314,36 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.src-table .src-url {
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-faint);
-  font-size: var(--fs-xs);
-  display: inline-block;
-  vertical-align: middle;
+/* 名称即复制入口（2026-12-21 用户指令：地址字段对用户不可见，点击名称复制信源链接） */
+.src-table .src-copy {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.src-table .src-copy:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 右栏概览「抓取异常」跳转（只看异常行筛选态入口） */
+.src-bad-jump {
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--accent-text);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.src-bad-jump:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .tier-badge {
   font-size: var(--fs-xs);
