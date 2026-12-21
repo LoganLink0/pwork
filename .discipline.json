@@ -1,0 +1,6 @@
+{
+  "banned": ["落地", "钉死", "赋能", "抓手"],
+  "todoInCode": true,
+  "stopCommand": "node tools/verify-discipline.cjs",
+  "exempt": [".discipline.json", "AGENTS.md", "tools/verify-discipline", "scripts/hooks/", ".git/"]
+}

@@ -36,3 +36,6 @@ local/
 docs/assets/promo-card.render.html
 .discipline.json
 REFERENCE_VI/
+
+# 纪律校准文件（项目策略，入库共享）
+!.discipline.json
