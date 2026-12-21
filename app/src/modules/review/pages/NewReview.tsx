@@ -26,7 +26,7 @@ function MaterialCard() {
   const topItems = (digest.length ? digest : items).slice(0, 3)
   if (tasks.length === 0 && activeGoals.length === 0 && items.length === 0) return null
   return (
-    <div className="set-card" style={{ marginBottom: 'var(--sp-5)' }} data-testid="material-card">
+    <div className="set-card material-card" style={{ marginBottom: 'var(--sp-5)' }} data-testid="material-card">
       <h2>本周素材（自动汇总）</h2>
       <div className="desc">复盘预填：数据来自任务库 / 目标库 / 信息日报，ID 引用零拷贝</div>
       <div className="set-body">

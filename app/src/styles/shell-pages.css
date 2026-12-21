@@ -799,6 +799,11 @@
   flex-wrap: wrap;
   margin-bottom: 0;
 }
+/* 复盘素材卡（NewReview 页）：数据行与页面正文同字号——同屏与场景引子卡（fs-md）
+   混级被用户指认字号不规范（2026-12-21），数据小字仅设置页表单语境使用 */
+.material-card .val {
+  font-size: var(--fs-md);
+}
 
 .input {
   flex: 1;
