@@ -345,6 +345,50 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* 订阅线索侧卡（2026-12-22 用户拍板方案 B：主列大卡移入右栏，每行域名+次数+添加） */
+.aside-sub {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  margin: -6px 0 4px;
+}
+.leads-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 7px 0;
+  border-top: 1px dashed var(--line);
+  font-size: var(--fs-sm);
+}
+.leads-domain {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+}
+.leads-count {
+  color: var(--accent-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.leads-add {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+  background: var(--surface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.leads-add:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.leads-add:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .tier-badge {
   font-size: var(--fs-xs);
   border-radius: 4px;

@@ -67,35 +67,6 @@ export function Sources() {
   const auditGoods = audits.filter((a) => a.verdict === 'good')
   const leads = useMemo(() => discoverLeads(items, sources), [items, sources])
 
-  const leadsBlock = leads.length === 0 ? null : (
-    <div className="set-card" style={{ marginBottom: 'var(--sp-3)' }} data-testid="source-leads">
-      <h2>可能值得订阅的源头（近 30 天被你的信源反复转引）</h2>
-      <div className="set-body">
-        {leads.map((l) => (
-          <div className="set-row" key={l.domain}>
-            <label style={{ flex: 'none' }}>{l.domain}</label>
-            <span
-              className="val"
-              style={{ fontSize: 'var(--fs-xs)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-              title={`被引用 ${l.count} 次，如：${l.samples.map((s) => s.title).join('；')}`}
-            >
-              被引用 {l.count} 次，如：{l.samples.map((s) => s.title).join('；')}
-            </span>
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ flex: 'none' }}
-              disabled={probingDomain === l.domain}
-              onClick={() => void addLead(l.domain)}
-            >
-              {probingDomain === l.domain ? '探测 feed 中…' : '编辑后添加'}
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-
   const addLead = async (domain: string) => {
     setProbingDomain(domain)
     const r = await probeFeedUrl(`https://${domain}`)
@@ -284,10 +255,8 @@ export function Sources() {
         </div>
       )}
 
-      {/* 订阅发现横条：有线索才出现（近 30 天被你的信源反复转引的外部源头） */}
-      {leadsBlock}
-
-      {/* 宽幅双栏：主列=信源列表；右栏=信源概览 */}
+      {/* 宽幅双栏：主列=信源列表；右栏=信源概览+订阅线索（2026-12-22 用户拍板方案 B：
+          线索从主列顶部大卡移入右栏侧卡，主列顶部释放、右栏空白被利用） */}
       <div className="wide-grid">
         <div className="main-col" style={{ minWidth: 0 }}>
 
@@ -575,6 +544,33 @@ export function Sources() {
               <div className="kv"><span>连续失败 ≥3 次已自动停用</span><b>{inactiveFail.length} 个</b></div>
             )}
           </div>
+
+          {/* 订阅线索侧卡（2026-12-22 用户拍板方案 B）：域名点击添加走原探测流程，示例文章悬停可见 */}
+          {leads.length > 0 && (
+            <div className="aside-card" data-testid="source-leads" style={{ marginTop: 'var(--sp-3)' }}>
+              <h3>订阅线索</h3>
+              <div className="aside-sub">近 30 天被你的信源反复转引</div>
+              {leads.map((l) => (
+                <div className="leads-row" key={l.domain}>
+                  <span
+                    className="leads-domain"
+                    title={`被引用 ${l.count} 次，如：${l.samples.map((s) => s.title).join('；')}`}
+                  >
+                    {l.domain}
+                  </span>
+                  <span className="leads-count">×{l.count}</span>
+                  <button
+                    type="button"
+                    className="leads-add"
+                    disabled={probingDomain === l.domain}
+                    onClick={() => void addLead(l.domain)}
+                  >
+                    {probingDomain === l.domain ? '探测中…' : '添加'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </aside>
       </div>
     </section>
