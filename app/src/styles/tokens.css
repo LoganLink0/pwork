@@ -46,11 +46,16 @@
   --p-white: #ffffff;
 
   /* ======= 数据可视化分类色板（REFERENCE_VI 对齐，亮色版）=======
-     四色序列：品牌橙 / 金 / 青绿 / 蓝灰——图表、热力、进度类可视化统一消费 */
-  --p-viz-1: #d86018;
-  --p-viz-2: #d8a830;
-  --p-viz-3: #00a890;
-  --p-viz-4: #6078a8;
+     类别色序列 Cat 01–04 精确值：品牌橙 / 青绿 / 金黄 / 红——图表、热力、进度类可视化统一消费。
+     模块标记四色同源分离：输入=蓝 Cat 05 / 处理=紫 Cat 06 / 输出=红 Cat 04 / 回路=青绿 Cat 02 */
+  --p-viz-1: #f26b1d;
+  --p-viz-2: #14b8a6;
+  --p-viz-3: #e3b341;
+  --p-viz-4: #c9524f;
+  --p-teal-500: #14b8a6;
+  --p-purple-600: #8e6bbf;
+  --p-blue-500: #4e79a7;
+  --p-red-500: #c9524f;
 
   /* ======= 语义层（名字自 v3 保持不变，组件零改动） ======= */
   --bg: var(--p-paper-100);
@@ -85,10 +90,10 @@
   --viz-4: var(--p-viz-4);
 
   /* 模块标记（PRD §5.2，复用取值） */
-  --m-input: var(--cat-insight); /* 输入 = 蓝 */
-  --m-process: var(--cat-good); /* 处理 = 绿 */
-  --m-output: var(--cat-action); /* 输出 = 赭 */
-  --m-review: var(--accent); /* 回路 = 琥珀（闭环枢纽与品牌同源） */
+  --m-input: var(--p-blue-500); /* 输入 = 蓝（REFERENCE_VI Cat 05） */
+  --m-process: var(--p-purple-600); /* 处理 = 紫（REFERENCE_VI Cat 06） */
+  --m-output: var(--p-red-500); /* 输出 = 红（REFERENCE_VI Cat 04） */
+  --m-review: var(--p-teal-500); /* 回路 = 青绿（REFERENCE_VI Cat 02） */
 
   /* ======= 成对前景（表面 + 其上内容成对声明，新组件优先使用） ======= */
   --fg-page: var(--ink);
@@ -191,11 +196,16 @@
   /* 暗色状态键（悬停提亮一档，按压压暗一档） */
   --p-d-amber-350: #e89048;
   --p-d-amber-500: #c45818;
-  /* 数据可视化分类色板（暗色版，与亮色四色成对） */
-  --p-d-viz-1: #d87830;
-  --p-d-viz-2: #e0b040;
-  --p-d-viz-3: #20b8a0;
-  --p-d-viz-4: #7890b8;
+  /* 数据可视化分类色板（暗色版 Cat 01–04 精确值，与亮色四色成对） */
+  --p-d-viz-1: #f58a3c;
+  --p-d-viz-2: #5fb3a6;
+  --p-d-viz-3: #d4a955;
+  --p-d-viz-4: #6b8cb7;
+  /* 模块标记暗版（REFERENCE_VI 暗色类别序列） */
+  --p-d-teal-400: #5fb3a6;
+  --p-d-purple-400: #8a6c8e;
+  --p-d-blue-500: #6b8cb7;
+  --p-d-red-500: #c05a52;
 }
 
 /* ======= 暗色 · 显式选择（偏好中心 data-theme='dark'）======= */
@@ -224,6 +234,10 @@
   --viz-2: var(--p-d-viz-2);
   --viz-3: var(--p-d-viz-3);
   --viz-4: var(--p-d-viz-4);
+  --m-input: var(--p-d-blue-500);
+  --m-process: var(--p-d-purple-400);
+  --m-output: var(--p-d-red-500);
+  --m-review: var(--p-d-teal-400);
   /* 暗色语义红（外部审查 P1：原沿用亮色 #b8443a 对暗底仅 3.05–3.31 不达 AA——
      2026-11-16 实测修正，#ef9a90 对暗底 8.17） */
   --danger: var(--p-d-danger-500);
@@ -270,6 +284,10 @@
     --viz-2: var(--p-d-viz-2);
     --viz-3: var(--p-d-viz-3);
     --viz-4: var(--p-d-viz-4);
+    --m-input: var(--p-d-blue-500);
+    --m-process: var(--p-d-purple-400);
+    --m-output: var(--p-d-red-500);
+    --m-review: var(--p-d-teal-400);
     --danger: var(--p-d-danger-500);
     --fg-page: var(--ink);
     --fg-card: var(--ink);
