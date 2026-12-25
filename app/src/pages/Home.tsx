@@ -245,6 +245,16 @@ export function Home() {
           <Link className="home-side-link" to="/review">回路 · 复盘</Link>
           <button type="button" className="home-side-link" onClick={openQuick}>速记浮层 · N 唤起</button>
         </div>
+
+        {/* 今日速览（2026-12-25 用户拍板右栏点击定位批）：四个当日数字，点击直达对应页——
+            补「快速前往」下方空白，与信源/条目库/待办的右栏统计定位模式成体系 */}
+        <div className="home-side-title" style={{ marginTop: 'var(--sp-4)' }}>今日速览</div>
+        <div className="home-side-links">
+          <Link className="home-side-link" to="/input/notes"><span className="n-title">今日速记</span><span className="cnt">{todayNotes.length} 条</span></Link>
+          <Link className="home-side-link" to="/tasks"><span className="n-title">待办闭环</span><span className="cnt">{taskStats.done} / {taskStats.total}</span></Link>
+          <Link className="home-side-link" to="/input/digest"><span className="n-title">今日入库</span><span className="cnt">{digest.length} 条</span></Link>
+          <Link className="home-side-link" to="/input/sources"><span className="n-title">待抓取信源</span><span className="cnt">{activeSources} 个</span></Link>
+        </div>
       </aside>
       </div>
 
