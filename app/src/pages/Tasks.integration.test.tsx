@@ -81,8 +81,8 @@ describe('待办状态机（W3/W5）', () => {
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(screen.getByText(/0 闭环 · 1 搁置/)).toBeInTheDocument()
 
-    // 搁置不算闭环
-    expect(screen.getByText(/总闭环率/)).toHaveTextContent('0%')
+    // 搁置不算闭环（总闭环率在右栏「待办概览」卡，label 与数字分属两个 span）
+    expect(screen.getByText(/总闭环率/).parentElement).toHaveTextContent('0%')
 
     // 已结束区提供彻底清除（红色删除）
     const closedRow = screen.getByText('已搁置').closest<HTMLElement>('[data-testid="task-row"]')!

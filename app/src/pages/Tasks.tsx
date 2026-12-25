@@ -415,6 +415,21 @@ export function Tasks() {
 
   const groups = useMemo(() => scheduleGroups(tasks, goals), [tasks, goals])
 
+  // 右栏统计行点击定位（2026-12-25 用户拍板，与信源页异常定位同模式）：
+  // 切视图等渲染完成后滚动到目标区——今天组（data-sched-key=日期）或已结束区（data-closed-section）
+  const jumpToToday = () => {
+    switchView('schedule')
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector(`[data-sched-key="${today}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }))
+  }
+  const jumpToClosed = () => {
+    switchView('lanes')
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector('[data-closed-section]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }))
+  }
+
   // 右栏「目标与节奏」：进行中目标（title+最近进度快照+期限）——目标是文本型进度，
   // 不造百分比条；到期节奏用 store 的 DueStats（今天/本周/进行中/已完成）
   const activeGoals = useMemo(() => goals.filter((g) => g.status === 'active'), [goals])
@@ -491,7 +506,7 @@ export function Tasks() {
 
           {laneLists.closed.length > 0 && (
             <>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--sp-2)', margin: 'var(--sp-4) 0 var(--sp-2)' }}>
+              <div data-closed-section style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--sp-2)', margin: 'var(--sp-4) 0 var(--sp-2)' }}>
                 <h3 style={{ fontSize: 'var(--fs-md)', margin: 0 }}>
                   已结束
                   <span className="lane-count">
@@ -530,6 +545,21 @@ export function Tasks() {
         </div>
 
         <aside className="wide-aside" aria-label="目标与节奏">
+          {/* 待办概览（2026-12-25 用户拍板右栏点击定位批）：总闭环率从主列底部孤行归位此处，
+              与进行中/已完成同卡分层；点击定位=切视图+滚动到对应区 */}
+          <div className="aside-card">
+            <h3>待办概览</h3>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`查看已结束区（闭环率 ${closedRate}%）`} onClick={jumpToClosed} onKeyDown={(e) => { if (e.key === 'Enter') jumpToClosed() }}>
+              <span>总闭环率</span><span><b>{closedRate}%（{stats.done}/{stats.total}）</b><span className="arrow"> →</span></span>
+            </div>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`查看进行中 ${stats.open} 个`} onClick={() => switchView('lanes')} onKeyDown={(e) => { if (e.key === 'Enter') switchView('lanes') }}>
+              <span>进行中</span><span><b>{stats.open} 个</b><span className="arrow"> →</span></span>
+            </div>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`查看已完成 ${stats.done} 个`} onClick={jumpToClosed} onKeyDown={(e) => { if (e.key === 'Enter') jumpToClosed() }}>
+              <span>已完成</span><span><b>{stats.done} 个</b><span className="arrow"> →</span></span>
+            </div>
+          </div>
+
           <div className="aside-card">
             <h3>进行中目标</h3>
             {activeGoals.length === 0 ? (
@@ -547,16 +577,14 @@ export function Tasks() {
 
           <div className="aside-card">
             <h3>到期节奏</h3>
-            <div className="kv"><span>今天到期</span><b>{stats.today}</b></div>
-            <div className="kv"><span>本周内</span><b>{stats.week}</b></div>
-            <div className="kv"><span>进行中</span><b>{stats.open}</b></div>
-            <div className="kv"><span>已完成</span><b>{stats.done}</b></div>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`按日期查看今天到期的 ${stats.today} 个`} onClick={jumpToToday} onKeyDown={(e) => { if (e.key === 'Enter') jumpToToday() }}>
+              <span>今天到期</span><span><b>{stats.today} 个</b><span className="arrow"> →</span></span>
+            </div>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`按日期查看本周内到期的 ${stats.week} 个`} onClick={() => switchView('schedule')} onKeyDown={(e) => { if (e.key === 'Enter') switchView('schedule') }}>
+              <span>本周内</span><span><b>{stats.week} 个</b><span className="arrow"> →</span></span>
+            </div>
           </div>
         </aside>
-      </div>
-
-      <div className="stats-line">
-        总闭环率 <b>{closedRate}%</b>（{stats.done}/{stats.total}）
       </div>
     </section>
   )
