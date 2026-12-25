@@ -304,9 +304,10 @@
   line-height: 1.2;
 }
 
-/* 空态占位文案：不是数据，不占统计数字的字重 */
+/* 空态占位文案：不是数据，不占统计数字的字重（fs-lg 原设计档位——层级：
+   label 13 < 副文 14 < 空态标题 19 < 数据大字 25；2026-12-26 用户指认压缩到 17 后三层同大失去层级，恢复） */
 .tile .t-num.weak {
-  font-size: var(--fs-md);
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ink-soft);
   padding: 2px 0;
