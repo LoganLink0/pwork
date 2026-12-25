@@ -354,12 +354,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
   gap: var(--sp-4);
+  /* 顶对齐（2026-12-26 用户指令「卡片和字贴紧」）：右栏高度不再拉伸主列行，
+     四卡高度收紧到内容实际高度，卡底不出现空白 */
+  align-items: start;
   margin-bottom: var(--sp-6);
 }
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3);
+  align-content: start;
 }
 .home-aside {
   display: flex;
