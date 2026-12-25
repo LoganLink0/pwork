@@ -14,6 +14,7 @@ import { listSavedFilters, saveSavedFilter, deleteSavedFilter, describeFilterSta
 import type { Item } from '../../../types/models'
 
 type StageFilter = 'all' | 'must' | 'kept' | 'discarded'
+type VoteFilter = 'want' | 'meh' | 'no' | null
 
 /** 条目库页（PRD §4.4）：分层/状态筛选 + 搜索 + 展开详情与标注；回收站 + 搜索定位（2026-11-10 走查补） */
 export function Items() {
@@ -21,6 +22,8 @@ export function Items() {
   const [stage, setStage] = useState<StageFilter>('all')
   const [query, setQuery] = useState('')
   const [otOnly, setOtOnly] = useState(false)
+  // 投票筛选维度（2026-12-25 右栏点击定位批）：右栏「我的评分」行点击即切
+  const [voteFilter, setVoteFilter] = useState<VoteFilter>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const createTask = useTasks((s) => s.create)
   const [converted, setConverted] = useState<Set<string>>(new Set())
@@ -136,16 +139,17 @@ export function Items() {
       if (stage === 'kept' && i.stage !== 'kept') return false
       if (stage === 'discarded' && i.stage !== 'discarded') return false
       if (otOnly && !i.otFlag) return false
+      if (voteFilter && i.annotation?.vote !== voteFilter) return false
       if (q && !(i.title.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q) || i.sourceName.toLowerCase().includes(q))) return false
       return true
     })
-  }, [monthItems, stage, tiers, query, otOnly])
+  }, [monthItems, stage, tiers, query, otOnly, voteFilter])
 
   // 分批渲染（性能修复 2026-12-16）：本月条目 773 张卡一次性渲染 = 260ms 渲染长任务，
   // 进入页面卡约半秒且随月数据量线性变差。首屏 120 张，滚动到底自动追加一批——
   // 列表形态不变（用户看到同一个列表，只是渐进出现）
   const [visibleCount, setVisibleCount] = useState(120)
-  useEffect(() => setVisibleCount(120), [selMonth, stage, query, otOnly])
+  useEffect(() => setVisibleCount(120), [selMonth, stage, query, otOnly, voteFilter])
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const el = sentinelRef.current
@@ -190,6 +194,15 @@ export function Items() {
       else if (v === 'no') dist.no++
     }
     return dist
+  }, [monthItems])
+
+  // 信源分布（2026-12-25 右栏点击定位批，用户拍板）：本月各信源条目数排行，
+  // 点击行 → 列表只看该源（query 匹配 sourceName 的既有机制），再点一次取消
+  const srcDist = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const i of monthItems) m.set(i.sourceName, (m.get(i.sourceName) ?? 0) + 1)
+    const arr = [...m.entries()].sort((a, b) => b[1] - a[1])
+    return { top: arr.slice(0, 8), restCount: arr.length - Math.min(arr.length, 8), restItems: arr.slice(8).reduce((s, x) => s + x[1], 0) }
   }, [monthItems])
 
   // 详情右栏面板（第三批）：宽屏点「详情」右栏整体切换为该条目详情，主列卡片保持紧凑
@@ -399,15 +412,55 @@ export function Items() {
             <>
               <div className="aside-card">
                 <h3>{curMonth || '本月'}库概览</h3>
-                <div className="kv"><span>入库</span><b>{counts.all} 条</b></div>
-                <div className="kv"><span>评分入选</span><b>{counts.kept} 条</b></div>
-                <div className="kv"><span>已筛除（14 天后清理）</span><b>{counts.discarded} 条</b></div>
+                {/* 数字行点击定位（2026-12-25 用户拍板）：点入库=看全部，点评分入选/已筛除=切对应筛选 */}
+                <div className="kv click" role="button" tabIndex={0} aria-label={`查看全部 ${counts.all} 条`} onClick={() => setStage('all')} onKeyDown={(e) => { if (e.key === 'Enter') setStage('all') }}>
+                  <span>入库</span><span><b>{counts.all} 条</b><span className="arrow"> →</span></span>
+                </div>
+                <div className="kv click" role="button" tabIndex={0} aria-label={`只看评分入选 ${counts.kept} 条`} onClick={() => setStage(stage === 'kept' ? 'all' : 'kept')} onKeyDown={(e) => { if (e.key === 'Enter') setStage(stage === 'kept' ? 'all' : 'kept') }}>
+                  <span>评分入选</span><span><b>{counts.kept} 条</b><span className="arrow"> →</span></span>
+                </div>
+                <div className="kv click" role="button" tabIndex={0} aria-label={`只看已筛除 ${counts.discarded} 条`} onClick={() => setStage(stage === 'discarded' ? 'all' : 'discarded')} onKeyDown={(e) => { if (e.key === 'Enter') setStage(stage === 'discarded' ? 'all' : 'discarded') }}>
+                  <span>已筛除（14 天后清理）</span><span><b>{counts.discarded} 条</b><span className="arrow"> →</span></span>
+                </div>
+              </div>
+              <div className="aside-card">
+                <h3>信源分布</h3>
+                {srcDist.top.map(([name, n]) => (
+                  <div
+                    key={name}
+                    className={`src-row${query.trim() === name ? ' on' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`只看「${name}」的 ${n} 条条目，再点一次取消`}
+                    onClick={() => setQuery(query.trim() === name ? '' : name)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') setQuery(query.trim() === name ? '' : name) }}
+                  >
+                    <div className="line1"><span className="n">{name}</span><span>{n} 条</span></div>
+                    <div className="bar"><i style={{ width: `${monthItems.length ? (n / monthItems.length) * 100 : 0}%` }} /></div>
+                  </div>
+                ))}
+                {srcDist.restCount > 0 && (
+                  <div className="kv" style={{ marginTop: 4 }}><span>其余 {srcDist.restCount} 个源</span><b>{srcDist.restItems} 条</b></div>
+                )}
+                <div className="aside-hint">点击任一源只看它的条目，再点一次取消</div>
               </div>
               <div className="aside-card">
                 <h3>我的评分</h3>
-                <div className="dist-bar"><span className="lbl">多推</span><div className="bar"><i style={{ width: `${monthItems.length ? (voteDist.want / monthItems.length) * 100 : 0}%`, background: 'var(--accent)' }} /></div><b>{voteDist.want}</b></div>
-                <div className="dist-bar"><span className="lbl">没想好</span><div className="bar"><i style={{ width: `${monthItems.length ? (voteDist.meh / monthItems.length) * 100 : 0}%`, background: 'var(--line-strong)' }} /></div><b>{voteDist.meh}</b></div>
-                <div className="dist-bar"><span className="lbl">少推</span><div className="bar"><i style={{ width: `${monthItems.length ? (voteDist.no / monthItems.length) * 100 : 0}%`, background: 'var(--surface-2)', outline: '1px solid var(--line)' }} /></div><b>{voteDist.no}</b></div>
+                {([['want', '多推'], ['meh', '没想好'], ['no', '少推']] as const).map(([key, label]) => (
+                  <div
+                    key={key}
+                    className={`dist-bar click${voteFilter === key ? ' on' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`只看${label} ${voteDist[key]} 条，再点一次取消`}
+                    onClick={() => setVoteFilter(voteFilter === key ? null : key)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') setVoteFilter(voteFilter === key ? null : key) }}
+                  >
+                    <span className="lbl">{label}</span>
+                    <div className="bar"><i style={{ width: `${monthItems.length ? (voteDist[key] / monthItems.length) * 100 : 0}%`, background: key === 'want' ? 'var(--accent)' : key === 'meh' ? 'var(--line-strong)' : 'var(--surface-2)', outline: key === 'no' ? '1px solid var(--line)' : undefined }} /></div>
+                    <b>{voteDist[key]}</b><span className="arrow"> →</span>
+                  </div>
+                ))}
               </div>
               {rejects && rejects.total > 0 && (
                 <div className="aside-card">

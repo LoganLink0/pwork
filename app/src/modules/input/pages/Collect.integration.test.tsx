@@ -90,7 +90,9 @@ describe('信息采集 C1（W2）', () => {
     await screen.findByText('AI 应用新开源工具发布')
 
     await goto(user, /条目库/)
-    await user.click(await screen.findByRole('button', { name: /已筛除 1/ }))
+    // 主列筛选 chips 定位（右栏「库概览」新增了同名点击行 aria-label 含「已筛除」，需收窄到 chips 行容器）
+    const chipsRow = (await screen.findByText(/已筛除 1/)).parentElement as HTMLElement
+    await user.click(within(chipsRow).getByRole('button', { name: /已筛除 1/ }))
     expect(await screen.findByText('某公司完成融资')).toBeInTheDocument()
     expect(screen.getByText(/过期清理/)).toBeInTheDocument()
   })

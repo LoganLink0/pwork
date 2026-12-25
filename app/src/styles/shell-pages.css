@@ -499,6 +499,108 @@
   height: 100%;
   border-radius: 5px;
 }
+/* 右栏统计行点击定位（2026-12-25 用户拍板，与信源页抓取异常定位同模式）：
+   hover 底色 + 箭头浮现；选中态保持高亮 */
+.aside-card .kv.click {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: var(--sp-1) var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+}
+.aside-card .kv.click:hover {
+  background: var(--accent-soft);
+}
+.aside-card .kv.click:hover b,
+.aside-card .kv.click[aria-current='true'] b {
+  color: var(--accent-text);
+}
+.aside-card .kv .arrow {
+  color: var(--accent-text);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+  white-space: nowrap;
+}
+.aside-card .kv.click:hover .arrow,
+.aside-card .kv.click[aria-current='true'] .arrow {
+  opacity: 1;
+}
+.dist-bar.click {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: var(--sp-1) var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+}
+.dist-bar.click:hover {
+  background: var(--accent-soft);
+}
+.dist-bar.click.on {
+  background: var(--accent-soft);
+}
+.dist-bar.click.on .lbl {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.dist-bar.click .arrow {
+  color: var(--accent-text);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+  white-space: nowrap;
+}
+.dist-bar.click:hover .arrow,
+.dist-bar.click.on .arrow {
+  opacity: 1;
+}
+/* 信源分布行（条目库右栏）：占比条 + 点击按源筛选，选中态整行高亮 */
+.src-row {
+  padding: var(--sp-1) var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.src-row:hover {
+  background: var(--accent-soft);
+}
+.src-row .line1 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.src-row .line1 .n {
+  color: var(--ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.src-row .bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  margin-top: 4px;
+  overflow: hidden;
+}
+.src-row .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+}
+.src-row.on {
+  background: var(--accent-soft);
+}
+.src-row.on .line1 .n,
+.src-row.on .line1 span:last-child {
+  color: var(--accent-text);
+}
+.aside-hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  margin-top: var(--sp-2);
+  line-height: 1.6;
+}
 @media (max-width: 1439.98px) {
   /* 窄窗自适应（2026-11-18 用户反馈「无法自适应」）：右栏不再隐藏（信息丢失），
      改为折行到主列下方全宽排布——grid 单列时 aside 自然第二行 */
