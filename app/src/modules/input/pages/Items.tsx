@@ -28,6 +28,8 @@ export function Items() {
   const [otOnly, setOtOnly] = useState(false)
   // 投票筛选维度（2026-12-25 右栏点击定位批）：右栏「我的评分」行点击即切
   const [voteFilter, setVoteFilter] = useState<VoteFilter>(null)
+  // 标签筛选维度（知识库批·任务 3）：右栏「标签」chips 点击即切
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const createTask = useTasks((s) => s.create)
   const [converted, setConverted] = useState<Set<string>>(new Set())
@@ -144,16 +146,17 @@ export function Items() {
       if (stage === 'discarded' && i.stage !== 'discarded') return false
       if (otOnly && !i.otFlag) return false
       if (voteFilter && i.annotation?.vote !== voteFilter) return false
+      if (tagFilter && !i.tags.includes(tagFilter)) return false
       if (q && !(i.title.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q) || i.sourceName.toLowerCase().includes(q))) return false
       return true
     })
-  }, [monthItems, stage, tiers, query, otOnly, voteFilter])
+  }, [monthItems, stage, tiers, query, otOnly, voteFilter, tagFilter])
 
   // 分批渲染（性能修复 2026-12-16）：本月条目 773 张卡一次性渲染 = 260ms 渲染长任务，
   // 进入页面卡约半秒且随月数据量线性变差。首屏 120 张，滚动到底自动追加一批——
   // 列表形态不变（用户看到同一个列表，只是渐进出现）
   const [visibleCount, setVisibleCount] = useState(120)
-  useEffect(() => setVisibleCount(120), [selMonth, stage, query, otOnly, voteFilter])
+  useEffect(() => setVisibleCount(120), [selMonth, stage, query, otOnly, voteFilter, tagFilter])
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const el = sentinelRef.current
@@ -207,6 +210,13 @@ export function Items() {
     for (const i of monthItems) m.set(i.sourceName, (m.get(i.sourceName) ?? 0) + 1)
     const arr = [...m.entries()].sort((a, b) => b[1] - a[1])
     return { top: arr.slice(0, 8), restCount: arr.length - Math.min(arr.length, 8), restItems: arr.slice(8).reduce((s, x) => s + x[1], 0) }
+  }, [monthItems])
+
+  // 标签聚合（知识库批·任务 3）：本月条目标签频次排行，右栏 chips 点击筛选
+  const tagDist = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const i of monthItems) for (const t of i.tags) m.set(t, (m.get(t) ?? 0) + 1)
+    return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [monthItems])
 
   // 详情右栏面板（第三批）：宽屏点「详情」右栏整体切换为该条目详情，主列卡片保持紧凑
@@ -448,6 +458,28 @@ export function Items() {
                 )}
                 <div className="aside-hint">点击任一源只看它的条目，再点一次取消</div>
               </div>
+              {tagDist.length > 0 && (
+                <div className="aside-card" data-testid="tag-panel">
+                  <h3>标签</h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {tagDist.slice(0, 12).map(([t, n]) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`chip${tagFilter === t ? ' on' : ''}`}
+                        aria-label={`只看 #${t} 的 ${n} 条条目，再点一次取消`}
+                        onClick={() => setTagFilter(tagFilter === t ? null : t)}
+                      >
+                        #{t} {n}
+                      </button>
+                    ))}
+                  </div>
+                  {tagDist.length > 12 && (
+                    <div className="aside-hint">其余 {tagDist.length - 12} 个标签未列出</div>
+                  )}
+                  <div className="aside-hint">点击标签只看相关条目，再点一次取消</div>
+                </div>
+              )}
               <div className="aside-card">
                 <h3>我的评分</h3>
                 {([['want', '多推'], ['meh', '没想好'], ['no', '少推']] as const).map(([key, label]) => (
