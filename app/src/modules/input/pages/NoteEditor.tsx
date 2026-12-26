@@ -7,7 +7,11 @@ import { useTasks } from '../../../store/tasks'
 import { useNotes } from '../../../store/notes'
 import { fmtLocal, relTime } from '../../../engine/datetime'
 import { relatedNotes } from '../engine/related'
-import { backlinksOf, renderWikiLinks } from '../engine/backlinks'
+import { backlinksOf, libraryBacklinksOf, type LibraryBacklink, renderWikiLinks } from '../engine/backlinks'
+import { useCollect } from '../../../store/collect'
+
+/** 反链来源类型徽章文案（跨实体反链区） */
+const LINK_LABEL: Record<string, string> = { note: '速记', item: '条目', insight: '洞察', review: '复盘' }
 import { toast } from '../../../engine/toast'
 import { recordError } from '../../../engine/errorLog'
 import { confirmDialog } from '../../../engine/confirm'
@@ -48,6 +52,7 @@ export function NoteEditor() {
   const [taskCreated, setTaskCreated] = useState(false)
   const [taskBusy, setTaskBusy] = useState(false)
   const allNotes = useNotes((s) => s.notes)
+  const allItems = useCollect((s) => s.items)
   const [mode, setMode] = useState<'edit' | 'read'>('edit')
 
   // 双链自动补全（0.1.29 项 51）：光标前有未闭合的 `[[查询词` 时弹出速记标题候选
@@ -129,14 +134,11 @@ export function NoteEditor() {
   const relatedTextRef = useRef('')
   useEffect(() => {
     if (mode !== 'edit') return
-    const text = `${title}\n${body}`
-    if (text.trim().length < 30) {
-      setRelated((prev) => (prev.length ? [] : prev))
-      return
-    }
-    const t = setTimeout(() => {
-      if (text === relatedTextRef.current) return
-      relatedTextRef.current = text
+    // 反链计算（0.1.29 项 51 速记间；知识库批·任务 1 跨实体）：不受短文本门槛限制——
+    // 一条短速记被 [[引用]] 完全合理，<30 字早退只属于「相关旧内容」（2026-12-26 修：
+    // 此前反链复用同一早退，短速记的反链永远算不出来）
+    const blTimer = setTimeout(() => {
+      const t0 = title.trim()
       const draft = {
         id: noteIdInStore || 'draft',
         title,
@@ -149,11 +151,44 @@ export function NoteEditor() {
         deletedAt: null,
         schemaVersion: 1,
       } as unknown as Note
-      setRelated(relatedNotes(draft, allNotes, 3))
-      setBacklinks(backlinksOf(draft as Note, allNotes))
+      setBacklinks(backlinksOf(draft, allNotes))
+      if (!t0) return
+      void import('../../review/db/repo')
+        .then((m) => Promise.all([m.listReviews(), m.listInsights()]))
+        .then(([reviews, insights]) => {
+          setLibraryBacklinks(libraryBacklinksOf(t0, { notes: allNotes, items: allItems, insights, reviews }))
+        })
+        .catch(() => setLibraryBacklinks([]))
     }, 300)
-    return () => clearTimeout(t)
-  }, [body, title, tagsText, allNotes, mode, noteIdInStore, note?.createdAt])
+    // 相关旧内容（词法关联）：<30 字没有可靠信号，保持既有门槛
+    const text = `${title}\n${body}`
+    let t: ReturnType<typeof setTimeout> | null = null
+    if (text.trim().length < 30) {
+      setRelated((prev) => (prev.length ? [] : prev))
+    } else {
+      t = setTimeout(() => {
+        if (text === relatedTextRef.current) return
+        relatedTextRef.current = text
+        const draft = {
+          id: noteIdInStore || 'draft',
+          title,
+          body,
+          tags: tagsText.split(/[\s,，#]+/).filter(Boolean),
+          links: { itemIds: [], reviewIds: [], taskIds: [] },
+          source: 'manual',
+          createdAt: note?.createdAt ?? new Date().toISOString(),
+          updatedAt: '',
+          deletedAt: null,
+          schemaVersion: 1,
+        } as unknown as Note
+        setRelated(relatedNotes(draft, allNotes, 3))
+      }, 300)
+    }
+    return () => {
+      clearTimeout(blTimer)
+      if (t) clearTimeout(t)
+    }
+  }, [body, title, tagsText, allNotes, allItems, mode, noteIdInStore, note?.createdAt])
 
   // noteRef 供卸载时的 flush 使用（Hook 全部先于早退 return —— 开发复盘 1.1）
   // hydrated 记录"从库读回的值"：只有当前值 ≠ 读回值才算用户改动（只打开不改字不写库、不改 updatedAt）
@@ -261,6 +296,8 @@ export function NoteEditor() {
 
   // 反链（0.1.29 项 51）：库里正文引用了本条标题的其他速记（随输入防抖刷新）
   const [backlinks, setBacklinks] = useState<Note[]>([])
+  // 跨实体反链（知识库批·任务 1）：条目批注/洞察/复盘里 [[引用]] 本条标题的（与速记反链合并展示）
+  const [libraryBacklinks, setLibraryBacklinks] = useState<LibraryBacklink[]>([])
 
   /** 新速记：内容非空时首次创建，随后 replace 到真实 id 路由。
    *  note.id 兜底：路由切换会让壳层 ErrorBoundary 按 pathname 重挂组件（key 设计如此），
@@ -466,10 +503,11 @@ export function NoteEditor() {
           ))}
         </div>
       )}
-      {/* 反链（0.1.29 项 51）：库里正文引用了本条标题的其他速记（编辑态与阅读态都展示） */}
-      {backlinks.length > 0 && (
+      {/* 反链（0.1.29 项 51 速记间；知识库批·任务 1 升级跨实体）：条目批注/洞察/复盘正文里
+          [[引用]] 本条标题的也计入，徽章区分类型（编辑态与阅读态都展示） */}
+      {(backlinks.length > 0 || libraryBacklinks.length > 0) && (
         <div className="related-old" data-testid="backlinks">
-          <span className="related-hint">反链 {backlinks.length} 条——这些速记引用了本条：</span>
+          <span className="related-hint">反链 {backlinks.length + libraryBacklinks.length} 条——这些内容引用了本条：</span>
           {backlinks.map((n) => (
             <Link
               key={n.id}
@@ -477,7 +515,17 @@ export function NoteEditor() {
               className="related-item"
               title={n.title || n.body.slice(0, 24)}
             >
-              {n.title || n.body.slice(0, 24)} · {relTime(n.updatedAt || n.createdAt)}
+              [速记] {n.title || n.body.slice(0, 24)} · {relTime(n.updatedAt || n.createdAt)}
+            </Link>
+          ))}
+          {libraryBacklinks.map((b) => (
+            <Link
+              key={b.kind + b.id}
+              to={b.href}
+              className="related-item"
+              title={`[[${b.via}]] · ${b.title}`}
+            >
+              [{LINK_LABEL[b.kind]}] {b.title}
             </Link>
           ))}
         </div>

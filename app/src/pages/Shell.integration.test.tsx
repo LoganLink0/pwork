@@ -19,17 +19,18 @@ beforeAll(async () => {
 })
 
 describe('工作台壳（W1）', () => {
-  it('首页渲染：问候 + 2×2 状态卡 + 快速前往导航栏（0.1.29 重排：模块四卡撤下）', async () => {
+  it('首页渲染：问候 + 2×2 状态卡 + 今日速览（0.1.29 重排；2026-12-26 删快速前往）', async () => {
     render(<App />)
     expect(await screen.findByRole('heading', { name: /早安|午安|下午好|晚上好|夜深了/ })).toBeInTheDocument()
     // 状态卡（Digest 引导态 + 待办空态引导 + 复盘引导——用副行唯一文案断言）
     expect(screen.getByText('先去信源管理添加 5–10 个源')).toBeInTheDocument()
     expect(screen.getByText('复盘产出的行动项会自动出现在任务库')).toBeInTheDocument()
     expect(screen.getByText('做一次复盘，行动项自动进待办')).toBeInTheDocument()
-    // 快速前往导航栏（模块四卡撤下后的入口承接）
-    expect(screen.getByText('快速前往')).toBeInTheDocument()
-    expect(screen.getByText('输入 · 记下来')).toBeInTheDocument()
-    expect(screen.getByText('回路 · 复盘')).toBeInTheDocument()
+    // 右栏今日速览（2026-12-25 右栏点击定位批；2026-12-26 删快速前往——模块导航由左侧栏覆盖）
+    expect(screen.getByText('今日速览')).toBeInTheDocument()
+    expect(screen.getByText('今日速记')).toBeInTheDocument()
+    expect(screen.getByText('待抓取信源')).toBeInTheDocument()
+    expect(screen.queryByText('快速前往')).not.toBeInTheDocument()
     // 模块四卡不再出现在首页（入口走左侧导航）
     expect(screen.queryByText('捕获想法，进入后续处理')).not.toBeInTheDocument()
   })

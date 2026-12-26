@@ -10,6 +10,10 @@ import { itemTiers } from '../engine/itemTier'
 import { rejectionStats } from '../engine/rejectionStats'
 import { relTime } from '../../../engine/datetime'
 import { toast } from '../../../engine/toast'
+import { libraryBacklinksOf, type LibraryBacklink } from '../engine/backlinks'
+
+/** 反链来源类型徽章文案（条目详情反链卡） */
+const LINK_LABEL: Record<string, string> = { note: '速记', item: '条目', insight: '洞察', review: '复盘' }
 import { listSavedFilters, saveSavedFilter, deleteSavedFilter, describeFilterState, type SavedFilter, type ItemsFilterState } from '../../../engine/savedFilters'
 import type { Item } from '../../../types/models'
 
@@ -510,6 +514,23 @@ function ItemDetailPanel(opts: {
   const [draft, setDraft] = useState<string | null>(null)
   const navigate = useNavigate()
   const createNote = useNotes((s) => s.create)
+  // 全库反链（知识库批·任务 1）：谁的内容里 [[引用]] 了本条目标题——速记/其他条目批注/洞察/复盘
+  const allNotes = useNotes((s) => s.notes)
+  const allItems = useCollect((s) => s.items)
+  const [backlinks, setBacklinks] = useState<LibraryBacklink[]>([])
+  useEffect(() => {
+    let live = true
+    void import('../../review/db/repo')
+      .then((m) => Promise.all([m.listReviews(), m.listInsights()]))
+      .then(([reviews, insights]) => {
+        if (!live) return
+        const bl = libraryBacklinksOf(item.title, { notes: allNotes, items: allItems, insights, reviews })
+          .filter((b) => !(b.kind === 'item' && b.id === item.id))
+        setBacklinks(bl)
+      })
+      .catch(() => { if (live) setBacklinks([]) })
+    return () => { live = false }
+  }, [item.title, item.id, allNotes, allItems])
 
   // 写速记：以这条条目为引，速记自动挂回本条目（与 ItemCard 卡内按钮同一行为）
   const writeNote = async () => {
@@ -551,7 +572,29 @@ function ItemDetailPanel(opts: {
           aria-label={`批注：${item.title}`}
           style={{ width: '100%', minHeight: 84, border: '1px solid var(--line)', borderRadius: 'var(--r-sm)', padding: 'var(--sp-2)', fontSize: 'var(--fs-xs)', background: 'var(--bg)', color: 'var(--ink)', resize: 'vertical' }}
         />
+        {draft !== null && /\[\[/.test(draft) && (
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-faint)', display: 'inline-block', marginTop: 4 }}>
+            批注支持 [[双链]]：用双方括号引用其他条目/速记/复盘的标题，反链自动建立
+          </span>
+        )}
       </div>
+
+      {backlinks.length > 0 && (
+        <div className="aside-card" data-testid="item-backlinks">
+          <h3>反链（被这些内容引用）</h3>
+          {backlinks.map((b) => (
+            <div key={b.kind + b.id} className="kv click" role="button" tabIndex={0}
+              onClick={() => navigate(b.href)}
+              onKeyDown={(e) => { if (e.key === 'Enter') navigate(b.href) }}
+              aria-label={`跳转到${LINK_LABEL[b.kind]}：${b.title}`}
+            >
+              <span><span className={`tier-badge ${b.kind === 'note' ? 'tier-15' : b.kind === 'review' ? 'tier-1' : 'tier-2'}`} style={{ marginRight: 6 }}>{LINK_LABEL[b.kind]}</span>{b.title}</span>
+              <span><b>[[{b.via}]]</b><span className="arrow"> →</span></span>
+            </div>
+          ))}
+          <div className="aside-hint">这些内容的批注/正文里用 [[{item.title.slice(0, 16)}]] 引用了本条目</div>
+        </div>
+      )}
 
       <div className="aside-card">
         <h3>操作</h3>
