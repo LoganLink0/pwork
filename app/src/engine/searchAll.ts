@@ -1,13 +1,15 @@
 /**
- * 跨模块检索（C-4 落地，W5 处理模块起步；2026-10-29 升到正文级）：统一只读接口——
+ * 跨模块检索（C-4 接通，W5 处理模块起步；2026-10-29 升到正文级）：统一只读接口——
  * 命令面板与 AI 全库问答共用。命中范围：标题优先，正文类字段（速记 body、条目摘要
  * 与批注、洞察全文、任务执行意图）同样参与——存过的东西要找得回来；这也是 AI 问答
  * 上下文装配的同一套检索（10-23 回撤的"答非所问"根因就是上下文只有标题）。
- * 5 万条量级内全量扫描够用（毫秒级），不做全文索引。
+ * 候选集（知识库批·任务 2）：条目（items_fts）与速记（notes_fts）两个检索量最大的实体
+ * 走 FTS5 trigram（桌面版 ≥3 字符；短词/浏览器版/不可用回落全表，语义不变）；
+ * reviews/insights/tasks 量级小，维持全量扫描。
  */
 import { db } from '../db/schema'
 import { getBackend } from '../db/delegate'
-import type { Item } from '../types/models'
+import type { Item, Note } from '../types/models'
 import { todayLocal, fmtCompact } from './datetime'
 import { GLOSSARY } from '../content/help'
 
@@ -89,13 +91,35 @@ async function itemCandidates(q: string): Promise<Item[] | null> {
   }
 }
 
+/** 速记候选集（知识库批·任务 2）：桌面版 q≥3 字符时走 notes_fts（title/body，trigram 与
+ *  子串语义对齐）——速记是检索量最大的实体；短词/浏览器版/FTS 不可用回落全表，语义不变 */
+async function noteCandidates(q: string): Promise<Note[] | null> {
+  if (q.length < 3) return null
+  try {
+    const phrase = `"${q.replaceAll('"', '""')}"`
+    const rows = await getBackend().aggregate?.(
+      'notes_fts',
+      'SELECT note_id FROM notes_fts WHERE notes_fts MATCH ? LIMIT 500',
+      [phrase],
+    )
+    if (rows === undefined || rows === null) return null
+    if (rows.length === 0) return []
+    const ids = rows.map((r) => String(r.note_id))
+    return await db.notes.where('id').anyOf(ids).toArray()
+  } catch {
+    return null
+  }
+}
+
 export async function searchAll(qRaw: string): Promise<SearchHit[]> {
   const q = qRaw.trim().toLowerCase()
   if (!q) return []
-  // 条目候选集：FTS 命中（桌面版长词）或全量（回落）；其余四表保持全量（量级小）
+  // 条目/速记候选集：FTS 命中（桌面版长词）或全量（回落）；reviews/insights 条数远小
+  // 于速记条目，保持全量（知识库批·任务 2 把检索量最大的速记也接进 FTS）
   const ftsItems = await itemCandidates(q)
+  const ftsNotes = await noteCandidates(q)
   const [notes, tasks, items, reviews, insights] = await Promise.all([
-    db.notes.toArray(),
+    ftsNotes !== null ? Promise.resolve(ftsNotes) : db.notes.toArray(),
     db.tasks.toArray(),
     ftsItems !== null ? Promise.resolve(ftsItems) : db.items.toArray(),
     db.reviews.toArray(),

@@ -299,6 +299,68 @@ INSERT OR REPLACE INTO meta (key, payload) VALUES ('fts_ver', '{"key":"fts_ver",
       )
       .map_err(|e| format!("FTS 存量回填失败：{}", e))?;
   }
+  init_notes_fts(conn)
+}
+
+/// 速记全文索引（知识库批·任务 2，2026-12-26 用户拍板）：检索量最大的实体进 FTS——
+/// 与 items_fts 同构（FTS5 trigram + 三触发器 + meta 版本键回填守卫）。
+/// 索引列 title/body（速记搜索语义即标题+正文）；reviews/insights 条数远小于速记，
+/// 维持全量路径（searchAll 注释说明），避免为低量级实体加索引复杂度。
+fn init_notes_fts(conn: &Connection) -> Result<(), String> {
+  const NOTES_FTS_VER: i64 = 1;
+  let current: i64 = conn
+    .query_row(
+      "SELECT COUNT(*) FROM meta WHERE key = 'notes_fts_ver' AND json_extract(payload, '$.ver') = ?1",
+      [NOTES_FTS_VER],
+      |r| r.get(0),
+    )
+    .map_err(|e| e.to_string())?;
+  if current == 0 {
+    conn
+      .execute_batch("DROP TABLE IF EXISTS notes_fts;")
+      .map_err(|e| format!("清理旧速记 FTS 结构失败：{}", e))?;
+  }
+  conn
+    .execute_batch(
+      r#"
+CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+  title, body,
+  note_id UNINDEXED,
+  tokenize = 'trigram'
+);
+CREATE TRIGGER IF NOT EXISTS notes_fts_ai AFTER INSERT ON notes BEGIN
+  INSERT INTO notes_fts(note_id, title, body)
+  VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
+          COALESCE(json_extract(new.payload,'$.body'),''));
+END;
+CREATE TRIGGER IF NOT EXISTS notes_fts_au AFTER UPDATE ON notes BEGIN
+  DELETE FROM notes_fts WHERE note_id = old.id;
+  INSERT INTO notes_fts(note_id, title, body)
+  VALUES (new.id, COALESCE(json_extract(new.payload,'$.title'),''),
+          COALESCE(json_extract(new.payload,'$.body'),''));
+END;
+CREATE TRIGGER IF NOT EXISTS notes_fts_ad AFTER DELETE ON notes BEGIN
+  DELETE FROM notes_fts WHERE note_id = old.id;
+END;
+"#,
+    )
+    .map_err(|e| format!("建速记 FTS 虚表失败：{}", e))?;
+  let backfilled: i64 = conn
+    .query_row("SELECT COUNT(*) FROM meta WHERE key = 'notes_fts_ver'", [], |r| r.get(0))
+    .map_err(|e| e.to_string())?;
+  if backfilled == 0 || current == 0 {
+    conn
+      .execute_batch(
+        r#"
+INSERT INTO notes_fts(note_id, title, body)
+SELECT id, COALESCE(json_extract(payload,'$.title'),''),
+       COALESCE(json_extract(payload,'$.body'),'')
+FROM notes;
+INSERT OR REPLACE INTO meta (key, payload) VALUES ('notes_fts_ver', '{"key":"notes_fts_ver","ver":1}');
+"#,
+      )
+      .map_err(|e| format!("速记 FTS 存量回填失败：{}", e))?;
+  }
   Ok(())
 }
 
@@ -639,7 +701,7 @@ pub fn db_columns() -> Result<Json, String> {
 
 #[cfg(test)]
 mod tests {
-  use super::{init_fts, tx_guard};
+  use super::{init_fts, init_notes_fts, tx_guard};
   use rusqlite::Connection;
 
   #[test]
@@ -648,11 +710,43 @@ mod tests {
     conn
       .execute_batch(
         "CREATE TABLE meta (key TEXT PRIMARY KEY, payload TEXT NOT NULL);
-         CREATE TABLE items (id TEXT PRIMARY KEY, payload TEXT NOT NULL);",
+         CREATE TABLE items (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+         CREATE TABLE notes (id TEXT PRIMARY KEY, payload TEXT NOT NULL);",
       )
       .unwrap();
     init_fts(&conn).unwrap();
     init_fts(&conn).unwrap(); // 二次调用：结构版本化幂等（不重复回填不重建）
+    // 速记 FTS（知识库批·任务 2）：INSERT 触发器 + 中文子串 + UPDATE/DELETE 同步 + 幂等
+    init_notes_fts(&conn).unwrap();
+    init_notes_fts(&conn).unwrap(); // 二次调用幂等（notes_fts_ver 标记在位不重复回填）
+    conn
+      .execute(
+        "INSERT INTO notes (id, payload) VALUES (?1, ?2)",
+        rusqlite::params!["note_1", r#"{"title":"项目复盘想法","body":"正文提到独立开发的工作流"}"#],
+      )
+      .unwrap();
+    let note_hit: i64 = conn
+      .query_row(
+        "SELECT COUNT(*) FROM notes_fts WHERE notes_fts MATCH ?",
+        [rusqlite::params!["\"独立开\""][0]],
+        |r| r.get(0),
+      )
+      .unwrap();
+    assert!(note_hit >= 1, "速记 trigram 子串匹配失败：命中 {note_hit} 条");
+    conn
+      .execute(
+        "UPDATE notes SET payload = ?1 WHERE id = 'note_1'",
+        rusqlite::params![r#"{"title":"改名后的速记","body":"换成了别的内容"}"#],
+      )
+      .unwrap();
+    let note_gone: i64 = conn
+      .query_row(
+        "SELECT COUNT(*) FROM notes_fts WHERE notes_fts MATCH ?",
+        [rusqlite::params!["\"独立开\""][0]],
+        |r| r.get(0),
+      )
+      .unwrap();
+    assert_eq!(note_gone, 0, "速记 UPDATE 后旧词应被重新索引掉");
     // 灌三条（走 INSERT 触发器：title/summary/content 由 payload 提取）
     for (id, kw) in [("itm_1", "独立开发"), ("itm_2", "融资动态"), ("itm_3", "AI 应用工具")] {
       conn
