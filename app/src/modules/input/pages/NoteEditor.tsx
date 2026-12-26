@@ -132,13 +132,30 @@ export function NoteEditor() {
   // 每键入一次就全量扫描+重渲染会造成整屏闪烁
   const [related, setRelated] = useState<Array<ReturnType<typeof relatedNotes>[number]>>([])
   const relatedTextRef = useRef('')
+  // 跨实体反链（知识库批·任务 1）：只随标题变化重算——反链语义是「谁引用了我的标题」，
+  // 挂在正文防抖 effect 里会让每键输入都触发全库扫描（库大时打字卡顿，2026-12-26 自查修）
+  useEffect(() => {
+    if (!title.trim()) {
+      setLibraryBacklinks([])
+      return
+    }
+    const timer = setTimeout(() => {
+      void import('../../review/db/repo')
+        .then((m) => Promise.all([m.listReviews(), m.listInsights()]))
+        .then(([reviews, insights]) => {
+          setLibraryBacklinks(libraryBacklinksOf(title.trim(), { notes: allNotes, items: allItems, insights, reviews }))
+        })
+        .catch(() => setLibraryBacklinks([]))
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [title, allNotes, allItems])
+
   useEffect(() => {
     if (mode !== 'edit') return
-    // 反链计算（0.1.29 项 51 速记间；知识库批·任务 1 跨实体）：不受短文本门槛限制——
+    // 反链计算（0.1.29 项 51 速记间）：不受短文本门槛限制——
     // 一条短速记被 [[引用]] 完全合理，<30 字早退只属于「相关旧内容」（2026-12-26 修：
-    // 此前反链复用同一早退，短速记的反链永远算不出来）
+    // 此前反链复用同一早退，短速记的反链永远算不出来）；只随标题重算，不随正文每键重算
     const blTimer = setTimeout(() => {
-      const t0 = title.trim()
       const draft = {
         id: noteIdInStore || 'draft',
         title,
@@ -152,13 +169,6 @@ export function NoteEditor() {
         schemaVersion: 1,
       } as unknown as Note
       setBacklinks(backlinksOf(draft, allNotes))
-      if (!t0) return
-      void import('../../review/db/repo')
-        .then((m) => Promise.all([m.listReviews(), m.listInsights()]))
-        .then(([reviews, insights]) => {
-          setLibraryBacklinks(libraryBacklinksOf(t0, { notes: allNotes, items: allItems, insights, reviews }))
-        })
-        .catch(() => setLibraryBacklinks([]))
     }, 300)
     // 相关旧内容（词法关联）：<30 字没有可靠信号，保持既有门槛
     const text = `${title}\n${body}`

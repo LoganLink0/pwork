@@ -53,7 +53,9 @@ function loadOpen(): Record<string, boolean> {
   }
 }
 
-/** 公告轮播卡：8 秒轮换 + 小点切换；关闭记到版本级 localStorage */
+/** 公告轮播卡：8 秒轮换 + 小点切换；关闭记到版本级 localStorage。
+ *  有新版可更新时整卡让位（UX 批实测发现：公告卡叠在版本号徽标上方拦截点击——
+ *  更新提示优先级高于公告引导，徽标亮起期间公告卡不渲染） */
 function AnnounceCard() {
   const [idx, setIdx] = useState(0)
   const [off, setOff] = useState(() => {
@@ -63,6 +65,7 @@ function AnnounceCard() {
       return false
     }
   })
+  const updateAvailable = useUpdateStore((s) => s.state.phase === 'available')
   const a = ANNOUNCES[idx]
 
   useEffect(() => {
@@ -70,7 +73,7 @@ function AnnounceCard() {
     return () => clearInterval(t)
   }, [])
 
-  if (off) return null
+  if (off || updateAvailable) return null
   return (
     <div className="announce-card" role="note" aria-label="公告">
       <div className="an-head">
