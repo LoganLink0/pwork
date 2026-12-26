@@ -25,6 +25,7 @@ import { accessDoc } from '../content/accessDoc'
 import { AgentSection } from '../components/settings/AgentSection'
 import { invoke } from '@tauri-apps/api/core'
 import { checkForUpdate, downloadAndInstall, restartToUpdate, humanSize, type UpdateState } from '../engine/updater'
+import { useUpdateStore } from '../store/update'
 import { buildReadableArchive, type ArchiveExtraFile } from '../engine/readableArchive'
 import { parseArchiveFiles, type ArchiveMdFile } from '../engine/readableArchiveParse'
 import { parseBookmarksHtml, importBookmarks } from '../modules/input/engine/bookmarksImport'
@@ -103,11 +104,18 @@ export function Settings() {
   const [importMsg, setImportMsg] = useState<string | null>(null)
   const [importBusy, setImportBusy] = useState(false)
   // 应用内更新（桌面版专属；0.2 批）：检查 → 下载安装 → 重启生效
+  // （UX 批·P1）：状态同步进全局 update store——设置页检查过的新版，侧栏版本号徽标同步亮起
   const [upd, setUpd] = useState<UpdateState>({ phase: 'idle' })
+  const syncUpdateStore = (s: UpdateState) => {
+    const progress = s.phase === 'downloading' && s.total ? Math.round((s.received / s.total) * 100) : s.phase === 'downloading' ? 0 : null
+    useUpdateStore.setState({ state: s, progress })
+  }
   const doCheckUpdate = async () => {
     try {
       setUpd({ phase: 'checking' })
-      setUpd(await checkForUpdate())
+      const s = await checkForUpdate()
+      setUpd(s)
+      syncUpdateStore(s)
     } catch (e) {
       const raw = e instanceof Error ? e.message : String(e)
       setUpd({ phase: 'error', message: /404|not found|no release/i.test(raw) ? `暂时拿不到更新信息（发布过带更新清单的版本后可用）。技术细节：${raw}` : raw })
@@ -115,8 +123,14 @@ export function Settings() {
   }
   const doInstallUpdate = async () => {
     try {
-      await downloadAndInstall((received, total) => setUpd({ phase: 'downloading', received, total }))
-      setUpd({ phase: 'ready' })
+      await downloadAndInstall((received, total) => {
+        const s: UpdateState = { phase: 'downloading', received, total }
+        setUpd(s)
+        syncUpdateStore(s)
+      })
+      const s: UpdateState = { phase: 'ready' }
+      setUpd(s)
+      syncUpdateStore(s)
     } catch (e) {
       setUpd({ phase: 'error', message: e instanceof Error ? e.message : String(e) })
     }
@@ -1619,11 +1633,14 @@ export function Settings() {
               <Link className="btn-ghost" to="/welcome" onClick={() => localStorage.removeItem('pwork-welcomed')}>重看首访引导 →</Link>
             </span>
           </div>
-          {/* 内测群二维码 2026-11-13 已过期（TODO 记录）——展示过期码属误导，等用户提供新码后挂回 */}
+          {/* 内测群入口（UX 批·P2）：过期二维码下架，唯一引导指向 Discussions——不再展示死信息 */}
           <div className="set-row" style={{ alignItems: 'flex-start' }}>
-            <label>内测微信群</label>
-            <span className="val" style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)' }}>
-              二维码已过期，等新码换上后这里会重新展示进群入口；问题反馈走 GitHub Discussions（帮助页有入口）。
+            <label>交流与反馈</label>
+            <span className="val">
+              <a href="https://github.com/LoganLink0/pwork/discussions" target="_blank" rel="noreferrer noopener">GitHub Discussions →</a>
+              <span style={{ color: 'var(--ink-faint)', fontSize: 'var(--fs-xs)', marginLeft: 'var(--sp-2)' }}>
+                想法、提问、展示；内测微信群入口也在这里不定期发布
+              </span>
             </span>
           </div>
         </div>

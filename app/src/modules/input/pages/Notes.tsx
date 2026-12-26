@@ -90,7 +90,6 @@ export function Notes() {
         <button
           type="button"
           className={`chip${showTrash ? ' on' : ''}`}
-          style={{ marginLeft: 'auto' }}
           onClick={() => setShowTrash((v) => !v)}
         >
           回收站（{trash.length}）

@@ -435,3 +435,105 @@ button.nav-item {
   text-decoration: underline;
 }
 
+
+/* 更新徽标与弹层（UX 批·P1，2026-12-26 用户拍板）：有新版时侧栏版本号位亮「可更新」，
+   点击弹层完成下载与重启；无新版=普通版本号文本 */
+.ver-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  color: var(--ink-faint);
+  font-size: var(--fs-xs);
+  font-family: inherit;
+  padding: 2px 4px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ver-btn:hover {
+  color: var(--ink);
+}
+.ver-btn .ver-new {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.ver-btn:hover .ver-new {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ver-btn .arrow {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.update-modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.update-modal {
+  width: min(420px, calc(100vw - 48px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  padding: var(--sp-4) var(--sp-5);
+}
+.um-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+}
+.um-head b {
+  font-size: var(--fs-md);
+}
+.um-x {
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--fs-md);
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+}
+.um-ver {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  margin-bottom: var(--sp-2);
+}
+.um-notes {
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  margin-bottom: var(--sp-3);
+}
+.um-go {
+  width: 100%;
+  margin-top: var(--sp-2);
+}
+.um-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin: var(--sp-2) 0;
+}
+.um-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width var(--dur-2) var(--ease);
+}
+.um-hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  margin-top: var(--sp-2);
+  line-height: 1.6;
+}

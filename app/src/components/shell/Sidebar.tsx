@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { MODULE_NAV, WORKSPACE_NAV } from '../../content/nav'
 import { Icon } from './icons'
 import { useNotes } from '../../store/notes'
 import { useCollect } from '../../store/collect'
 import { useTasks } from '../../store/tasks'
 import { useUi } from '../../store/ui'
+import { useUpdateStore } from '../../store/update'
 import type { ThemePref } from '../../engine/appearance'
 
 const OPEN_KEY = 'pwork-nav-open'
@@ -24,7 +25,7 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
  *  （发版同步清单 B 段唯一人工项），desc 内容取 CHANGELOG 本版段 */
 const ANNOUNCES = [
   {
-    title: `${__APP_VERSION__} 更新`,
+    title: `${__APP_VERSION__} 本轮更新`,
     desc: '今日页重排：完成节奏热力图、今天的速记；浏览器剪藏插件上线',
     to: 'https://loganlink0.github.io/pwork/#changelog',
     internal: false,
@@ -121,6 +122,12 @@ export function Sidebar() {
   const sourceCount = useCollect((s) => s.sources.filter((src) => src.active).length)
   const todayDue = useTasks((s) => s.stats.today)
   const theme = useUi((s) => s.theme)
+  // 更新徽标（UX 批·P1）：有新版时版本号位变「可更新」按钮，点击弹更新层；无新版=普通版本号
+  const navigate = useNavigate()
+  const updState = useUpdateStore((s) => s.state)
+  const setModalOpen = useUpdateStore((s) => s.setModalOpen)
+  const updateAvailable = updState.phase === 'available'
+  const version = updState.phase === 'available' ? updState.version : __APP_VERSION__
   const setTheme = useUi((s) => s.setTheme)
   const [open, setOpen] = useState<Record<string, boolean>>(() => loadOpen())
 
@@ -230,7 +237,18 @@ export function Sidebar() {
       <div className="foot">
         <AnnounceCard />
         <div className="foot-row">
-          <span>v{__APP_VERSION__} · 内测中</span>
+          <button
+            type="button"
+            className="ver-btn"
+            title={updateAvailable ? `新版本 v${version} 可更新——点击查看` : '检查更新在 设置 → 关于'}
+            aria-label={updateAvailable ? `新版本 v${version} 可更新，点击查看` : `当前版本 v${__APP_VERSION__}`}
+            onClick={() => {
+              if (updateAvailable) setModalOpen(true)
+              else navigate('/settings')
+            }}
+          >
+            {updateAvailable ? <><b className="ver-new">v{version} 可更新</b><span className="arrow">→</span></> : <span>v{__APP_VERSION__} · 内测中</span>}
+          </button>
           <a
             className="gh-foot"
             href="https://github.com/LoganLink0/pwork"

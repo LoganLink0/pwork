@@ -12,6 +12,8 @@ import { listen as tauriListen } from '@tauri-apps/api/event'
 import { pushFromEvent, clipHistoryEnabled } from './engine/clipHistory'
 import { ClipHistoryWindow } from './components/shell/ClipHistoryWindow'
 import { useUi } from './store/ui'
+import { useUpdateStore } from './store/update'
+import { UpdateModal } from './components/shell/UpdateModal'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { GlobalShortcuts } from './components/shell/GlobalShortcuts'
 import { PAGE_REGISTRY } from './registry'
@@ -225,6 +227,9 @@ export default function App() {
   const startServicesRef = useRef<() => void>(() => {})
 
   useEffect(() => {
+    // 更新静默检查（UX 批·P1）：启动 15 秒后查一次（错开启动高峰），有新版时侧栏版本号位
+    // 亮「可更新」徽标——失败完全静默（网络波动是常态）；手动检查在 设置 → 关于
+    let updateTimer: number | undefined
     const startServices = () => {
     // 数据不丢第三道闸 + 主库突变守卫（第四道闸，2026-11-10）：比对基准落定后才放行例行
     // TTL 物理清理（maintenance 等闸）——大批量过期清理若与比对并发/后置，守卫会拿错基准
@@ -254,6 +259,8 @@ export default function App() {
     track(requestPersistence(), '申请持久化存储')
     // 系统通知（0.4-1）：待办到期与复盘节奏，启动查一次、每类每日最多一条（设置 → 通知设置 可关）
     track(runStartupNotifiesFromDb(), '启动通知检查')
+    // 更新静默检查（UX 批·P1）：错开启动高峰 15 秒
+    updateTimer = window.setTimeout(() => { void useUpdateStore.getState().silentCheck() }, 15_000)
     // 自动备份：守卫未触发才跑——不给「变少后的库」写进备份链把好备份轮换掉。
     // 完成后告知落点；发生降级（目录权限失效改走下载）要明说——按旧路径找备份会扑空
     track(
@@ -364,6 +371,7 @@ export default function App() {
       }
       startServices()
     })
+    return () => { window.clearTimeout(updateTimer) }
   }, [load, loadCollect, loadTasks])
 
   // 窗口重新可见/聚焦 + 每 15 分钟定时：拉一轮云端增量
@@ -664,6 +672,7 @@ export default function App() {
             <Toaster />
             <ConfirmDialog />
             <CornerToasts />
+            <UpdateModal />
             <Topbar />
             <MobileSubTabs />
             <div className="content">

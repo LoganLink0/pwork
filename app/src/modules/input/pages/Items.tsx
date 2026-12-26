@@ -369,6 +369,12 @@ export function Items() {
         <div className="empty">
           <div className="e-ico" aria-hidden>🗂</div>
           <p>{!loaded ? '正在读取条目…' : monthItems.length === 0 ? '这个月还没有条目。去信息日报抓取，或先在信源管理添加源。' : '没有匹配的条目。'}</p>
+          {loaded && monthItems.length > 0 && filtered.length === 0 && (
+            // 零命中出路（UX 批·P2）：一键清掉全部筛选条件，不再让用户手动逐个清
+            <button type="button" className="btn-ghost" onClick={() => { setStage('all'); setQuery(''); setOtOnly(false); setVoteFilter(null); setTagFilter(null) }}>
+              清除全部筛选，显示本月 {monthItems.length} 条
+            </button>
+          )}
           {loaded && monthItems.length === 0 && (
             <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'center' }}>
               <Link to="/input/digest" className="btn-ghost">去信息日报 →</Link>
