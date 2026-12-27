@@ -147,7 +147,7 @@ export function Items() {
       if (otOnly && !i.otFlag) return false
       if (voteFilter && i.annotation?.vote !== voteFilter) return false
       if (tagFilter && !i.tags.includes(tagFilter)) return false
-      if (q && !(i.title.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q) || i.sourceName.toLowerCase().includes(q))) return false
+      if (q && !(i.title.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q) || i.sourceName.toLowerCase().includes(q) || (i.content ?? '').toLowerCase().includes(q))) return false
       return true
     })
   }, [monthItems, stage, tiers, query, otOnly, voteFilter, tagFilter])

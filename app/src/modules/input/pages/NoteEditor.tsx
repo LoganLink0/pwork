@@ -432,6 +432,7 @@ export function NoteEditor() {
         value={title}
         placeholder="标题（可选，默认取首行）"
         onChange={(e) => setTitle(e.target.value)}
+        onFocus={(e) => e.target.select()}
         aria-label="速记标题"
       />
       <div className="e-toolbar" aria-label="格式工具栏">

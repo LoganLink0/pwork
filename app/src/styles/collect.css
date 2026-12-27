@@ -1203,3 +1203,8 @@ a.origin:hover {
   height: 16px;
   background: rgb(255 255 255 / 28%);
 }
+/* 日报已处理条目弱化（知识库批·任务 3）：已投票的条目降透明度，
+   未处理的保持全色——扫读时一眼区分哪些还没看 */
+.digest-item-done {
+  opacity: 0.45;
+}

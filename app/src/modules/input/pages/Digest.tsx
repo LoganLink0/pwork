@@ -223,22 +223,23 @@ export function Digest() {
                 <div className="notice" data-testid="filter-empty">这个筛选下没有条目——换一个维度看看。</div>
               )}
               {visibleDigest.map(({ item, tier }) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  expanded={expandedId === item.id}
-                  onToggle={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                  onVote={(v) => void setVote(item.id, v)}
-                  tier={tier}
-                  onNotes={(t) => void setNotes(item.id, t)}
-                  onKeep={() => void toggleKeep(item.id)}
-                  onCycleOt={() => void cycleOt(item.id)}
-                  onConvert={() => convert(item.id, item.title)}
-                  converted={converted.has(item.id)}
-                  onDelete={() => {
-                    void confirmDialog({ title: `删除「${item.title.slice(0, 24)}」？`, body: '软删除：从日报/条目库移除，备份中 14 天内可找回。', danger: true, confirmLabel: '删除' }).then((ok) => { if (ok) void deleteItem(item.id) })
-                  }}
-                />
+                <div key={item.id} className={item.annotation?.vote ? 'digest-item-done' : ''}>
+                  <ItemCard
+                    item={item}
+                    expanded={expandedId === item.id}
+                    onToggle={() => setExpandedId(expandedId === item.id ? null : item.id)}
+                    onVote={(v) => void setVote(item.id, v)}
+                    tier={tier}
+                    onNotes={(t) => void setNotes(item.id, t)}
+                    onKeep={() => void toggleKeep(item.id)}
+                    onCycleOt={() => void cycleOt(item.id)}
+                    onConvert={() => convert(item.id, item.title)}
+                    converted={converted.has(item.id)}
+                    onDelete={() => {
+                      void confirmDialog({ title: `删除「${item.title.slice(0, 24)}」？`, body: '软删除：从日报/条目库移除，备份中 14 天内可找回。', danger: true, confirmLabel: '删除' }).then((ok) => { if (ok) void deleteItem(item.id) })
+                    }}
+                  />
+                </div>
               ))}
               {align && (
                 <div className="notice" style={{ marginTop: 'var(--sp-2)' }}>
