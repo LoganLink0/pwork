@@ -1602,11 +1602,50 @@ export function Settings() {
                   {upd.phase === 'idle' && '点「检查更新」，有新版本会自动下载，重启应用即完成升级'}
                   {upd.phase === 'checking' && '正在检查…'}
                   {upd.phase === 'latest' && '已是最新'}
-                  {upd.phase === 'available' && <>发现新版本 v{upd.version}{upd.notes ? `：${upd.notes.slice(0, 120)}` : ''}</>}
+                  {upd.phase === 'available' && <>发现新版本 v{upd.version}</>}
                   {upd.phase === 'downloading' && <>下载中 {humanSize(upd.received)}{upd.total ? ` / ${humanSize(upd.total)}` : ''}…</>}
                   {upd.phase === 'ready' && '新版本已就位，重启应用后生效'}
                   {upd.phase === 'error' && `检查或安装失败：${upd.message}`}
                 </span>
+                {upd.phase === 'available' && upd.notes && (
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-soft)', lineHeight: 1.8 }}>
+                    {(() => {
+                      const entries = upd.notes.split('\n').filter((l) => l.trim()).map((l) => {
+                        const sep = l.indexOf('|')
+                        return sep > 0
+                          ? { category: l.slice(0, sep).trim(), text: l.slice(sep + 1).trim() }
+                          : { category: '更新', text: l.trim() }
+                      })
+                      const MAX = 10
+                      const groups: { category: string; items: { text: string }[] }[] = []
+                      for (const e of entries.slice(0, MAX)) {
+                        const g = groups.find((x) => x.category === e.category)
+                        if (g) g.items.push(e)
+                        else groups.push({ category: e.category, items: [e] })
+                      }
+                      const overflow = entries.length - Math.min(entries.length, MAX)
+                      return (
+                        <>
+                          {groups.map((g) => (
+                            <div key={g.category} style={{ marginBottom: 'var(--sp-1)' }}>
+                              <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{g.category}</div>
+                              <ol style={{ margin: '2px 0 0', paddingLeft: 20 }}>
+                                {g.items.map((e, i) => (
+                                  <li key={i}>{e.text}</li>
+                                ))}
+                              </ol>
+                            </div>
+                          ))}
+                          {overflow > 0 && (
+                            <a href="https://loganlink0.github.io/pwork/#changelog" target="_blank" rel="noreferrer noopener" style={{ color: 'var(--accent-text)' }}>
+                              还有 {overflow} 条更新内容——去产品发布页查看全部 →
+                            </a>
+                          )}
+                        </>
+                      )
+                    })()}
+                  </div>
+                )}
                 {(upd.phase === 'idle' || upd.phase === 'latest' || upd.phase === 'error') && (
                   <button type="button" className="btn-ghost" style={{ flex: 'none' }} onClick={() => void doCheckUpdate()}>检查更新</button>
                 )}

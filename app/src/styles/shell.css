@@ -510,8 +510,32 @@ button.nav-item {
   font-size: var(--fs-xs);
   color: var(--ink-soft);
   line-height: 1.8;
-  white-space: pre-wrap;
-  margin-bottom: var(--sp-3);
+  margin: 0 0 var(--sp-3);
+}
+.um-group {
+  margin-bottom: var(--sp-2);
+}
+.um-group:last-child {
+  margin-bottom: 0;
+}
+.um-group-title {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.um-group-list {
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.um-group-list li {
+  padding: 1px 0;
+}
+.um-more {
+  display: inline-block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--accent-text);
 }
 .um-go {
   width: 100%;
