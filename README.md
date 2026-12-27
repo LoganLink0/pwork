@@ -83,6 +83,13 @@ npm run dev        # 端口 5273，AI 网关自动随启
 
 回归基线：自动化测试全绿、类型检查零错误、设计系统校验全过——具体数字以 [docs/development.md](./docs/development.md) 的「当前基线」节为唯一出处。
 
+## 签名政策（Code signing policy）
+
+- Windows 安装包的更新签名（应用内更新通道校验）由项目自己的签名密钥完成，公钥固化在发布物与仓库配置中；**安装包发行者签名（Authenticode）正在接入 [SignPath](https://signpath.io) 免费开源签名**——通过后此节更新签名细节。
+- Free code signing provided by SignPath.io, certificate by SignPath Foundation（接入生效后适用）。
+- 团队角色（SignPath 要求公示）：Authors / Reviewers / Approvers 均为仓库维护者一人（LoganLink），个人项目三种角色由同一人承担。
+- 隐私：PWORK 的数据全部保存在用户本机，除非用户明确配置（云端同步/转接服务/AI 厂商接口），不向任何联网系统传输信息；应用内「检查更新」会访问发布清单（GitHub Releases 与国内 COS 镜像）。所用第三方服务（GitHub、Cloudflare、AI 厂商、COS）各自的隐私政策以其官方页面为准。
+
 性能基线（5 万条目灌库实测，2026-12-09，量测脚本与库见仓库 local/ 工具）：
 
 | 路径 | 常见做法（全表拉取+应用层过滤） | PWORK（索引下推+全文索引） |
