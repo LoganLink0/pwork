@@ -18,32 +18,6 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
   { pref: 'light', icon: 'sun', label: '明亮' },
 ]
 
-/** 公告轮播（WorkBuddy 学习批）：内测期的版本亮点 / 引导 / 交流入口常驻出口，
- *  左下角固定不抢注意力；关闭按钮按版本记忆（发新版自动恢复显示）。
- *  版本更新卡：标题版本号取构建版本 __APP_VERSION__（与 package.json 同源，0.1.24 起
- *  动态注入——手写曾三次漏改 0.1.16/0.1.23/0.1.24，机制消灭）；亮点一句话仍随版手写
- *  （发版同步清单 B 段唯一人工项），desc 内容取 CHANGELOG 本版段 */
-const ANNOUNCES = [
-  {
-    title: `${__APP_VERSION__} 本轮更新`,
-    desc: '今日页重排：完成节奏热力图、今天的速记；浏览器剪藏插件上线',
-    to: 'https://loganlink0.github.io/pwork/#changelog',
-    internal: false,
-  },
-  {
-    title: '新手引导',
-    desc: '五步认识工作台，随时可以重看',
-    to: '/welcome',
-    internal: true,
-  },
-  {
-    title: '交流与反馈',
-    desc: '想法、提问、展示都在 Discussions',
-    to: 'https://github.com/LoganLink0/pwork/discussions',
-    internal: false,
-  },
-]
-
 function loadOpen(): Record<string, boolean> {
   try {
     const v = localStorage.getItem(OPEN_KEY)
@@ -51,72 +25,6 @@ function loadOpen(): Record<string, boolean> {
   } catch {
     return {}
   }
-}
-
-/** 公告轮播卡：8 秒轮换 + 小点切换；关闭记到版本级 localStorage。
- *  有新版可更新时整卡让位（UX 批实测发现：公告卡叠在版本号徽标上方拦截点击——
- *  更新提示优先级高于公告引导，徽标亮起期间公告卡不渲染） */
-function AnnounceCard() {
-  const [idx, setIdx] = useState(0)
-  const [off, setOff] = useState(() => {
-    try {
-      return localStorage.getItem(`pwork-announce-off-${__APP_VERSION__}`) === '1'
-    } catch {
-      return false
-    }
-  })
-  const updateAvailable = useUpdateStore((s) => s.state.phase === 'available')
-  const a = ANNOUNCES[idx]
-
-  useEffect(() => {
-    const t = setInterval(() => setIdx((i) => (i + 1) % ANNOUNCES.length), 8000)
-    return () => clearInterval(t)
-  }, [])
-
-  if (off || updateAvailable) return null
-  return (
-    <div className="announce-card" role="note" aria-label="公告">
-      <div className="an-head">
-        <b>{a.title}</b>
-        <button
-          type="button"
-          className="an-x"
-          aria-label="关闭公告"
-          onClick={() => {
-            try {
-              localStorage.setItem(`pwork-announce-off-${__APP_VERSION__}`, '1')
-            } catch {
-              // 静默
-            }
-            setOff(true)
-          }}
-        >
-          ✕
-        </button>
-      </div>
-      <div className="an-desc">{a.desc}</div>
-      <div className="an-foot">
-        {ANNOUNCES.map((_, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`an-dot${i === idx ? ' on' : ''}`}
-            aria-label={`公告 ${i + 1}`}
-            onClick={() => setIdx(i)}
-          />
-        ))}
-        {a.internal ? (
-          <NavLink to={a.to} className="an-link">
-            前往 →
-          </NavLink>
-        ) : (
-          <a href={a.to} target="_blank" rel="noreferrer noopener" className="an-link">
-            前往 →
-          </a>
-        )}
-      </div>
-    </div>
-  )
 }
 
 /** 侧边栏（PRD §4.1）：工作区横切面 + 四模块分组；占位模块置灰可点开 */
@@ -238,7 +146,6 @@ export function Sidebar() {
         ))}
       </div>
       <div className="foot">
-        <AnnounceCard />
         <div className="foot-row">
           <button
             type="button"
