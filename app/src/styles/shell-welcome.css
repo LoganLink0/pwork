@@ -500,9 +500,12 @@
   min-width: 320px;
 }
 .wheel-edit-ring {
-  /* 半径/格位尺寸变量化：适中 148/92，容器变窄时按 100cqw 联动收缩 */
+  /* 半径/格位尺寸变量化：适中 148/92，容器变窄时按 100cqw 联动收缩；第三项按格数收缩——
+     相邻圆心距 2r·sin(180°/n) 必须大过圆径至少 12px（8 格在窄容器里半径缩到 107px，
+     固定 92px 圆会叠圆，2026-12-28 用户截图指认）；下限 64px 保 1 格仍可点。
+     sin() 与 color-mix 同代浏览器支持（Chrome 111+，项目已依赖 color-mix） */
   --ring-r: min(148px, calc((100cqw - 120px) / 2));
-  --slot-size: min(92px, calc(100cqw * 0.26));
+  --slot-size: min(92px, calc(100cqw * 0.26), max(64px, calc(2 * var(--ring-r) * sin(180deg / var(--n)) - 12px)));
   position: relative;
   width: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);
   height: calc(var(--ring-r) * 2 + var(--slot-size) + 12px);
@@ -527,7 +530,9 @@
   font-size: var(--fs-sm);
   font-family: inherit;
   cursor: grab;
-  transform: rotate(calc(var(--i) * (360deg / var(--n)))) translate(var(--ring-r)) rotate(calc(-1 * var(--i) * (360deg / var(--n))));
+  /* 第 0 格固定正上（-90° 基角）：奇数格竖轴镜像对称，偶数格上下左右对称——
+     旧公式从 3 点钟起排，奇数格（如 7 格）没有正上方格位，视觉不对称（2026-12-28 用户指认） */
+  transform: rotate(calc(var(--i) * (360deg / var(--n)) - 90deg)) translate(var(--ring-r)) rotate(calc(90deg - var(--i) * (360deg / var(--n))));
 }
 .wheel-drop.drop-hover {
   border-color: var(--accent);
@@ -648,7 +653,8 @@
   gap: 2px;
   font-size: var(--fs-xs);
   cursor: pointer;
-  transform: rotate(calc(var(--i) * (360deg / var(--n)))) translate(132px) rotate(calc(-1 * var(--i) * (360deg / var(--n))));
+  /* 第 0 格固定正上（-90° 基角），与设置页编辑环同一方位约定 */
+  transform: rotate(calc(var(--i) * (360deg / var(--n)) - 90deg)) translate(132px) rotate(calc(90deg - var(--i) * (360deg / var(--n))));
   transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease), color var(--dur-1) var(--ease), transform var(--dur-2) var(--ease);
   animation: wheel-in var(--dur-2) var(--ease) both;
   animation-delay: calc(var(--i) * 20ms);
@@ -660,7 +666,7 @@
   box-shadow: 0 0 0 3px var(--ring-soft);
 }
 .wheel-slot.on {
-  transform: rotate(calc(var(--i) * (360deg / var(--n)))) translate(138px) rotate(calc(-1 * var(--i) * (360deg / var(--n)))) scale(1.06);
+  transform: rotate(calc(var(--i) * (360deg / var(--n)) - 90deg)) translate(138px) rotate(calc(90deg - var(--i) * (360deg / var(--n)))) scale(1.06);
 }
 .wheel-slot span {
   max-width: 78px;

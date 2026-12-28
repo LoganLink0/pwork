@@ -94,6 +94,7 @@ export function WheelSettingsCard({ active }: { active: boolean }) {
           <div className="wheel-dnd">
           <div
             className={`wheel-ring wheel-edit-ring${dragOverRing ? ' drop-ready' : ''}`}
+            style={{ '--n': slots.length } as React.CSSProperties}
             onDragOver={(e) => {
               if (slots.length >= 8) return
               e.preventDefault()
