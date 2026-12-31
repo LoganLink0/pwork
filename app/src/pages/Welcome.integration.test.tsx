@@ -59,9 +59,10 @@ describe('首访引导（全屏遮罩分步式）', () => {
     expect(screen.getByText(/Key 写进本机 \.env\.local，立即生效/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '设置 → AI' })).toBeInTheDocument()
 
-    // 第 5 步：上云（左栏含注册指引，右栏部署与回填）
+    // 第 5 步：数据安全（左栏读区，右栏自动备份开关与恢复指引）
     await user.click(screen.getByRole('button', { name: '下一步' }))
-    expect(await screen.findByText(/可选的进阶/)).toBeInTheDocument()
+    expect(await screen.findByText(/数据在你自己手里/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '看数据安全指南' })).toBeInTheDocument()
 
     // 走完进入主界面，标记写入
     await user.click(screen.getByRole('button', { name: '开始使用 →' }))

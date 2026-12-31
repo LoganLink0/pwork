@@ -115,7 +115,7 @@ export const PAGE_REGISTRY: PageReg[] = [
   { path: '/output/video', label: '数据视频', mark: 'mark-output', meta: ['数据视频', '输出 · 远期'], nav: 'none',
     loader: () => import('./modules/output/components/Placeholder').then((m) => ({ default: () => <m.Placeholder kind="video" /> })) },
 
-  { path: '/review', label: '复盘档案', mark: 'mark-review', meta: ['复盘档案', '回路 · 复盘工作台'], nav: 'module:review', sidebar: true,
+  { path: '/review', label: '复盘档案', mark: 'mark-review', meta: ['复盘档案', '回顾 · 复盘工作台'], nav: 'module:review', sidebar: true,
     layoutElement: <div className="review-root"><Outlet /></div>,
     children: [
       { path: '', index: true, label: '复盘档案', icon: 'folder', sidebarNav: true,
@@ -125,7 +125,7 @@ export const PAGE_REGISTRY: PageReg[] = [
       { path: 'wizard', loader: () => import('./modules/review/pages/Wizard').then((m) => ({ default: m.Wizard })) },
       { path: 'meeting', loader: () => import('./modules/review/pages/MeetingRoom').then((m) => ({ default: m.MeetingRoom })) },
       { path: 'archive/:id', loader: () => import('./modules/review/pages/ArchiveDetail').then((m) => ({ default: m.ArchiveDetail })) },
-      { path: 'assets', label: '认知资产', icon: 'layers', sidebarNav: true,
+      { path: 'assets', label: '知识回访', icon: 'layers', sidebarNav: true,
         loader: () => import('./modules/review/pages/Library').then((m) => ({ default: m.Library })) },
       { path: 'analytics', label: '聚合分析', icon: 'pieChart', sidebarNav: true,
         loader: () => import('./modules/review/pages/StatsView').then((m) => ({ default: m.StatsView })) },
