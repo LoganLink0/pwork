@@ -45,8 +45,8 @@ export function DataCard() {
     ctx.fillStyle = '#97928a'
     ctx.fillText(data.rangeLabel, 72, 136)
     const stats: [string, string][] = [
-      [data.tasks.closureRate + '%', '任务闭环率'],
-      [String(data.tasks.closed.length), '本期闭环'],
+      [data.tasks.closureRate + '%', '任务完成率'],
+      [String(data.tasks.closed.length), '本期完成'],
       [String(data.insights.length), '新增洞察'],
       [String(data.goals.active.length), '进行中目标'],
     ]

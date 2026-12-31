@@ -18,10 +18,10 @@ export function reportToMarkdown(d: ReportData): string {
   L.push('')
   L.push('## 一、任务')
   L.push('')
-  L.push(`- 已闭环 **${d.tasks.closed.length}** 项 · 闭环率 **${d.tasks.closureRate}%** · 未闭环 ${d.tasks.openCount} 项（逾期 ${d.tasks.overdueCount}）${d.tasks.droppedCount > 0 ? ` · 放弃 ${d.tasks.droppedCount} 项（计入分母）` : ''}`)
+  L.push(`- 已完成 **${d.tasks.closed.length}** 项 · 完成率 **${d.tasks.closureRate}%** · 未完成 ${d.tasks.openCount} 项（逾期 ${d.tasks.overdueCount}）${d.tasks.droppedCount > 0 ? ` · 放弃 ${d.tasks.droppedCount} 项（计入分母）` : ''}`)
   const closedShown = d.tasks.closed.slice(0, 5)
   for (const t of closedShown) L.push(`  - ✅ ${t.title}`)
-  if (d.tasks.closed.length > closedShown.length) L.push(`  - （其余 ${d.tasks.closed.length - closedShown.length} 项已闭环任务略）`)
+  if (d.tasks.closed.length > closedShown.length) L.push(`  - （其余 ${d.tasks.closed.length - closedShown.length} 项已完成任务略）`)
   if (d.tasks.openCount === 0 && d.tasks.closed.length === 0) L.push('  - （本期没有任务记录）')
   L.push('')
   L.push('## 二、目标进展')
@@ -87,7 +87,7 @@ export function reportToHtml(d: ReportData, aiSummary = ''): string {
   const title = reportTitle(d)
   const closedAll = d.tasks.closed
   const taskItems = closedAll.slice(0, 8).map((t) => `<li>✅ ${esc(t.title)}</li>`).join('')
-  const taskMore = closedAll.length > 8 ? `<li>（其余 ${closedAll.length - 8} 项已闭环任务略）</li>` : ''
+  const taskMore = closedAll.length > 8 ? `<li>（其余 ${closedAll.length - 8} 项已完成任务略）</li>` : ''
   const goalItems = d.goals.active
     .map((g) => `<li>◎ ${esc(g.title)}${g.due ? `（${esc(g.due)}）` : ''}</li>`)
     .join('')
@@ -143,8 +143,8 @@ export function reportToHtml(d: ReportData, aiSummary = ''): string {
   <h1>${esc(title)}</h1>
   <div class="sub">PWORK 自动成稿 · 生成于 ${esc(d.today)}</div>
   <div class="stats">
-    ${stat(d.tasks.closureRate + '%', '任务闭环率')}
-    ${stat(String(d.tasks.closed.length), '本期闭环')}
+    ${stat(d.tasks.closureRate + '%', '任务完成率')}
+    ${stat(String(d.tasks.closed.length), '本期完成')}
     ${stat(String(d.goals.active.length), '进行中目标')}
     ${stat(String(d.insights.length), '新增洞察')}
   </div>

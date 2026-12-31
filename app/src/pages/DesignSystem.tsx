@@ -32,7 +32,7 @@ const MODULE_MARKS: { label: string; varName: string; note: string }[] = [
   { label: '输入', varName: '--m-input', note: '复用 --cat-insight' },
   { label: '处理', varName: '--m-process', note: '复用 --cat-good' },
   { label: '输出', varName: '--m-output', note: '复用 --cat-action' },
-  { label: '回路', varName: '--m-review', note: '复用 --accent（闭环枢纽）' },
+  { label: '回顾', varName: '--m-review', note: '复用 --accent（回顾枢纽）' },
 ]
 
 const TYPE_SCALE: { token: string; sample: string }[] = [

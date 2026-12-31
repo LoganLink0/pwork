@@ -35,9 +35,11 @@ describe('工作台壳（W1）', () => {
     expect(screen.queryByText('捕获想法，进入后续处理')).not.toBeInTheDocument()
   })
 
-  it('侧边栏导航：点速记 → 列表页；占位模块可点开说明页', async () => {
+  it('侧边栏导航：展开输入组点速记 → 列表页；处理模块直达说明页', async () => {
     const user = userEvent.setup()
     render(<App />)
+    // 模块分组默认收起（2026-12-31 渐进披露）：先展开「输入」组再点速记（与真实用户路径一致）
+    await user.click(sidebar().getByRole('button', { name: '输入' }))
     await user.click(sidebar().getByRole('link', { name: '速记' }))
     expect(await screen.findByRole('heading', { name: '速记' })).toBeInTheDocument()
 

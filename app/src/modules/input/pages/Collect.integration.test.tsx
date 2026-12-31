@@ -16,7 +16,14 @@ afterEach(() => {
 })
 
 async function goto(user: ReturnType<typeof userEvent.setup>, label: string | RegExp) {
-  await user.click(within(screen.getByLabelText('主导航')).getByRole('link', { name: label }))
+  const nav = within(screen.getByLabelText('主导航'))
+  // 模块分组默认收起（2026-12-31 渐进披露）：目标链接在收起组内时先展开「输入」组
+  let link = nav.queryByRole('link', { name: label })
+  if (!link) {
+    await user.click(nav.getByRole('button', { name: '输入' }))
+    link = nav.getByRole('link', { name: label })
+  }
+  await user.click(link)
 }
 
 /** 采集页组集成（PRD §4.4）：信源管理 → 抓取 → Digest → 标注 */

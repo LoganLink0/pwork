@@ -157,7 +157,7 @@ export function NewReview() {
       </div>
         </div>
 
-        <aside className="wide-aside" aria-label="回路概览">
+        <aside className="wide-aside" aria-label="回顾概览">
           <div className="aside-card">
             <h3>怎么选</h3>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-soft)', lineHeight: 1.8 }}>

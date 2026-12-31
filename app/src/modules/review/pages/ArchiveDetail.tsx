@@ -280,7 +280,7 @@ export function ArchiveDetail() {
                 <div className="kv" key={a.id}>
                   <span title={a.text}>{a.text.length > 10 ? `${a.text.slice(0, 10)}…` : a.text}</span>
                   <b style={{ color: a.status === 'done' ? 'var(--ok)' : undefined }}>
-                    {a.status === 'done' ? '已闭环' : a.status === 'dropped' ? '已搁置' : a.due ? `${a.due.slice(5)} 到期` : '进行中'}
+                    {a.status === 'done' ? '已完成' : a.status === 'dropped' ? '已搁置' : a.due ? `${a.due.slice(5)} 到期` : '进行中'}
                   </b>
                 </div>
               ))

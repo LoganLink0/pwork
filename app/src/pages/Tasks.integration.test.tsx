@@ -55,15 +55,15 @@ describe('待办状态机（W3/W5）', () => {
     await s.create({ title: '闭环流程任务' })
     await gotoTasks(user)
 
-    // 勾选闭环
+    // 勾选完成
     await user.click(screen.getByRole('checkbox', { name: '完成：闭环流程任务' }))
-    await waitFor(() => expect(screen.getByText('已闭环')).toBeInTheDocument())
-    expect(screen.getByText(/1 闭环 · 0 搁置/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('已完成', { selector: '.status-badge' })).toBeInTheDocument())
+    expect(screen.getByText(/1 完成 · 0 搁置/)).toBeInTheDocument()
 
     // 再点恢复
     await user.click(screen.getByRole('checkbox', { name: '恢复为进行中：闭环流程任务' }))
     await waitFor(() => expect(screen.getByRole('checkbox', { name: '完成：闭环流程任务' })).toBeInTheDocument())
-    expect(screen.queryByText(/1 闭环 · 0 搁置/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/1 完成 · 0 搁置/)).not.toBeInTheDocument()
   })
 
   it('「搁置」一键留底（无确认框）→ 已搁置徽章 → 复选框恢复（2026-10-24 合并放弃+删除）', async () => {
@@ -79,10 +79,10 @@ describe('待办状态机（W3/W5）', () => {
     await user.click(screen.getByRole('button', { name: '搁置' }))
     await waitFor(() => expect(screen.getByText('已搁置')).toBeInTheDocument())
     expect(confirmSpy).not.toHaveBeenCalled()
-    expect(screen.getByText(/0 闭环 · 1 搁置/)).toBeInTheDocument()
+    expect(screen.getByText(/0 完成 · 1 搁置/)).toBeInTheDocument()
 
-    // 搁置不算闭环（总闭环率在右栏「待办概览」卡，label 与数字分属两个 span）
-    expect(screen.getByText(/总闭环率/).parentElement).toHaveTextContent('0%')
+    // 搁置不算完成（总完成率在右栏「待办概览」卡，label 与数字分属两个 span）
+    expect(screen.getByText(/总完成率/).parentElement).toHaveTextContent('0%')
 
     // 已结束区提供彻底清除（红色删除）
     const closedRow = screen.getByText('已搁置').closest<HTMLElement>('[data-testid="task-row"]')!

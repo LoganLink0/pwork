@@ -8,8 +8,15 @@ import { db as db2 } from '../../../db/schema'
 /** 速记模块集成（PRD §4.3）：列表、筛选、编辑器自动保存、软删除与回收站 */
 
 async function gotoNotes(user: ReturnType<typeof userEvent.setup>) {
-  // 链接 accessible name 会带计数（如"速记 1"），用正则匹配，取第一个即主入口
-  await user.click(within(screen.getByLabelText('主导航')).getAllByRole('link', { name: /速记/ })[0]!)
+  const nav = within(screen.getByLabelText('主导航'))
+  // 链接 accessible name 会带计数（如"速记 1"），用正则匹配，取第一个即主入口；
+  // 模块分组默认收起（2026-12-31 渐进披露）：不在收起组内可见时先展开「输入」组
+  let links = nav.queryAllByRole('link', { name: /速记/ })
+  if (links.length === 0) {
+    await user.click(nav.getByRole('button', { name: '输入' }))
+    links = nav.queryAllByRole('link', { name: /速记/ })
+  }
+  await user.click(links[0]!)
   await screen.findByTestId('note-list')
 }
 

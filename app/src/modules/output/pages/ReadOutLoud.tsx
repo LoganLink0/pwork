@@ -29,7 +29,7 @@ export function ReadOutLoud() {
     if (!data) return ''
     const parts: string[] = [
       `${MODE_LABEL[mode]}，覆盖${data.rangeLabel}。`,
-      `任务：闭环${data.tasks.closed.length}项，闭环率${data.tasks.closureRate}%；未闭环${data.tasks.openCount}项，逾期${data.tasks.overdueCount}项。`,
+      `任务：完成${data.tasks.closed.length}项，完成率${data.tasks.closureRate}%；未完成${data.tasks.openCount}项，逾期${data.tasks.overdueCount}项。`,
       data.tasks.closed[0] ? `已完成：${data.tasks.closed[0].title}。` : '',
       data.goals.active[0] ? `进行中目标：${data.goals.active[0].title}。` : '',
       data.insights[0] ? `${mode === 'weekly' ? '本周' : '本月'}洞察：${data.insights[0].text}。` : '',

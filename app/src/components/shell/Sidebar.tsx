@@ -21,7 +21,9 @@ const THEMES: { pref: ThemePref; icon: string; label: string }[] = [
 function loadOpen(): Record<string, boolean> {
   try {
     const v = localStorage.getItem(OPEN_KEY)
-    return v ? (JSON.parse(v) as Record<string, boolean>) : {}
+    // 没存过折叠状态 = 新档案：模块分组默认收起（新用户首屏只看工作区与固定入口，
+    // 展开哪组自己点——渐进披露，2026-12-31 用户视角整改）；点开会写入本键并记忆
+    return v ? (JSON.parse(v) as Record<string, boolean>) : { input: false, review: false }
   } catch {
     return {}
   }

@@ -32,7 +32,7 @@ export const MODULES: ModuleIntro[] = [
     key: 'process',
     name: '处理',
     tagline: '加工',
-    desc: 'Ctrl K 一次搜遍全库；条目投票筛选，越用越合口味；工具箱收纳常用小工具。',
+    desc: 'Ctrl K 一次搜到所有内容；条目投票筛选，越用越合口味；工具箱收纳常用小工具。',
     video: 'demo/demo-process.webm',
     to: '/process',
     action: '去工具箱',
@@ -48,9 +48,9 @@ export const MODULES: ModuleIntro[] = [
   },
   {
     key: 'loop',
-    name: '回路',
+    name: '回顾',
     tagline: '复盘',
-    desc: '3 分钟快答复盘，行动项自动进待办；勾选完成即闭环，产出变成下一轮输入。',
+    desc: '3 分钟快答复盘，行动项自动进待办；勾选完成就算落实，产出变成下一轮输入。',
     video: 'demo/demo-loop.webm',
     to: '/review/new',
     action: '新建复盘',
@@ -79,11 +79,10 @@ export interface GlossaryEntry {
   term: string
   def: string
   /** 所属分类：按四模块 + 数据 + AI + 通用（帮助页分组渲染，命令面板索引用） */
-  group: '输入' | '处理' | '输出' | '回路' | '数据' | 'AI' | '通用'
+  group: '输入' | '处理' | '输出' | '回顾' | '数据' | 'AI' | '通用'
 }
 
 export const GLOSSARY: GlossaryEntry[] = [
-  { term: '闭环', group: '通用', def: '复盘产出的行动项会回到待办，洞察会回到下一轮复盘，形成循环。' },
   { term: '桌面版与网页版', group: '通用', def: '同一套应用：桌面版自带 AI 网关、自动备份写磁盘、工具轮盘全局呼出；网页版数据在浏览器里。两边数据独立，换设备用导出导入搬家。' },
   { term: '本地网关', group: '通用', def: '应用自带的小服务，AI 调用和信源抓取都经它转发，Key 只写在本机文件里。' },
   { term: '自带 Key', group: 'AI', def: '用自己的大模型服务商 Key。Key 只存本机，AI 失败自动改用内置规则。' },
@@ -114,7 +113,7 @@ export interface FaqEntry {
   q: string
   a: string
   /** 所属分类：按四模块 + 数据与备份 + 界面通用（帮助页分组渲染，命令面板索引用） */
-  group: '输入' | '处理' | '输出' | '回路' | '数据与备份' | '界面与通用'
+  group: '输入' | '处理' | '输出' | '回顾' | '数据与备份' | '界面与通用'
   link?: { label: string; to: string }
 }
 
@@ -175,7 +174,7 @@ export const FAQ: FaqEntry[] = [
   },
   {
     q: '旧版复盘工作台的数据怎么迁过来？',
-    group: '回路',
+    group: '回顾',
     a: '在旧版导出 JSON（档案页 → 备份），然后在 设置 → 数据管理 → 导入。兼容 FUPAN v1 旧格式，按 id + updatedAt 合并、可重复导入不产生重复。',
     link: { label: '去导入', to: '/settings' },
   },
@@ -190,6 +189,12 @@ export const FAQ: FaqEntry[] = [
     group: '数据与备份',
     a: '能。备份格式（pwork-v2）已冻结：字段只增不改，未来任何版本都能导入你现在导出的备份，更早的 v1 格式也一直支持；将来若升级格式，旧格式导入通道永不移除。主库升级自动迁移，迁移前自动快照。一句话：新版本永远能读旧数据（旧版本应用读新数据不保证）。',
     link: { label: '去数据管理', to: '/settings' },
+  },
+  {
+    q: '桌面版和网页版有什么区别？该怎么选？',
+    group: '界面与通用',
+    a: '同一套应用、同一份数据结构，差别在载体。桌面版（Windows/macOS）：数据存本机 SQLite，自动备份写磁盘，独有 工具轮盘、胶囊岛、剪贴板速记、Shell 通知桥、图片粘贴成附件、视频链接入库、外部接入（MCP）与应用内一键部署。网页版（浏览器/手机 PWA）：数据存浏览器，随开随用，适合手机与临时设备。两边数据独立，换设备用 设置 → 数据 的全量导出导入搬家。',
+    link: { label: '看数据与备份说明', to: '/help' },
   },
   {
     q: '界面字体太小 / 看久了累？',

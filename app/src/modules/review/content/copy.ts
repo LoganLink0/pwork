@@ -280,7 +280,7 @@ export const DETAIL = {
 export const DASHBOARD_STATS = {
   reviews: '复盘档案',
   insights: '洞察卡',
-  closure: '行动闭环率',
+  closure: '行动完成率',
   revisitDue: '待回访洞察',
   overdue: '已逾期',
   close: '完成',
@@ -290,7 +290,7 @@ export const DASHBOARD_STATS = {
   cancel: '取消',
   searchPlaceholder: '搜索复盘档案…',
   noMatch: '没有匹配的档案。',
-  allClear: (rate: string) => `待办清零。行动闭环率 ${rate}。`,
+  allClear: (rate: string) => `待办清零。行动完成率 ${rate}。`,
 } as const
 
 export const LIBRARY = {

@@ -42,7 +42,7 @@ export function collectSignals(input: SignalInput): Signal[] {
   if (repeated) {
     signals.push({
       kind: 'pattern-repeat',
-      message: '同一模式第 3 次出现（见认知资产库的模式警示）——值得一次双环复盘',
+      message: '同一模式第 3 次出现（见知识回访的模式警示）——值得一次双环复盘',
     })
   }
   return signals

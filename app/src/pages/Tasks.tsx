@@ -258,7 +258,7 @@ export function Tasks() {
             <div className="t-name">{t.title}</div>
             {closed ? (
               <span className={`status-badge${t.status === 'done' ? ' okb' : ' offb'}`}>
-                {t.status === 'done' ? '已闭环' : '已搁置'}
+                {t.status === 'done' ? '已完成' : '已搁置'}
               </span>
             ) : (
               <span className={`t-due${d.over ? ' over' : d.soon ? ' soon' : ''}`} title={t.due ? `期限 ${t.due}` : undefined}>
@@ -438,7 +438,7 @@ export function Tasks() {
     <section className="content-wide">
       <div className="page-head">
         <h1>待办</h1>
-        <span className="sub">勾选＝闭环，再点＝恢复 · 分类在行内下拉里改 · 不做了点「搁置」留底，彻底清除在已结束区</span>
+        <span className="sub">勾选＝完成，再点＝恢复 · 分类在行内下拉里改 · 不做了点「搁置」留底，彻底清除在已结束区</span>
         {/* 窄屏右栏隐藏时的信息兜底（宽屏在右栏「到期节奏」卡，only-narrow 避免重复显示） */}
         <span className="sub only-narrow" style={{ color: 'var(--ink-faint)' }}>
           今天 {stats.today} · 本周 {stats.week} · 进行中 {stats.open}
@@ -510,7 +510,7 @@ export function Tasks() {
                 <h3 style={{ fontSize: 'var(--fs-md)', margin: 0 }}>
                   已结束
                   <span className="lane-count">
-                    {doneClosed} 闭环 · {droppedClosed} 搁置
+                    {doneClosed} 完成 · {droppedClosed} 搁置
                   </span>
                 </h3>
                 <span className="sub">点复选框可恢复为进行中</span>
@@ -545,12 +545,12 @@ export function Tasks() {
         </div>
 
         <aside className="wide-aside" aria-label="目标与节奏">
-          {/* 待办概览（2026-12-25 用户拍板右栏点击定位批）：总闭环率从主列底部孤行归位此处，
+          {/* 待办概览（2026-12-25 用户拍板右栏点击定位批）：总完成率从主列底部孤行归位此处，
               与进行中/已完成同卡分层；点击定位=切视图+滚动到对应区 */}
           <div className="aside-card">
             <h3>待办概览</h3>
-            <div className="kv click" role="button" tabIndex={0} aria-label={`查看已结束区（闭环率 ${closedRate}%）`} onClick={jumpToClosed} onKeyDown={(e) => { if (e.key === 'Enter') jumpToClosed() }}>
-              <span>总闭环率</span><span><b>{closedRate}%（{stats.done}/{stats.total}）</b><span className="arrow"> →</span></span>
+            <div className="kv click" role="button" tabIndex={0} aria-label={`查看已结束区（完成率 ${closedRate}%）`} onClick={jumpToClosed} onKeyDown={(e) => { if (e.key === 'Enter') jumpToClosed() }}>
+              <span>总完成率</span><span><b>{closedRate}%（{stats.done}/{stats.total}）</b><span className="arrow"> →</span></span>
             </div>
             <div className="kv click" role="button" tabIndex={0} aria-label={`查看进行中 ${stats.open} 个`} onClick={() => switchView('lanes')} onKeyDown={(e) => { if (e.key === 'Enter') switchView('lanes') }}>
               <span>进行中</span><span><b>{stats.open} 个</b><span className="arrow"> →</span></span>

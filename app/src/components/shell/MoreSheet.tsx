@@ -14,7 +14,7 @@ const GROUPS: { key: string; label: string; prefix: string }[] = [
   { key: 'input', label: '输入', prefix: '/input' },
   { key: 'process', label: '处理', prefix: '/process' },
   { key: 'output', label: '输出', prefix: '/output' },
-  { key: 'review', label: '回路', prefix: '/review' },
+  { key: 'review', label: '回顾', prefix: '/review' },
 ]
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

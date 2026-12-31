@@ -242,7 +242,7 @@ export function Home() {
         <div className="home-side-title">今日速览</div>
         <div className="home-side-links">
           <Link className="home-side-link" to="/input/notes"><span className="n-title">今日速记</span><span className="cnt">{todayNotes.length} 条</span></Link>
-          <Link className="home-side-link" to="/tasks"><span className="n-title">待办闭环</span><span className="cnt">{taskStats.done} / {taskStats.total}</span></Link>
+          <Link className="home-side-link" to="/tasks"><span className="n-title">待办完成</span><span className="cnt">{taskStats.done} / {taskStats.total}</span></Link>
           <Link className="home-side-link" to="/input/digest"><span className="n-title">今日入库</span><span className="cnt">{digest.length} 条</span></Link>
           <Link className="home-side-link" to="/input/sources"><span className="n-title">待抓取信源</span><span className="cnt">{activeSources} 个</span></Link>
         </div>

@@ -70,7 +70,7 @@ export function ReportGenerator() {
     setAiError('')
     try {
       const facts = [
-        `闭环率 ${data.tasks.closureRate}%，闭环 ${data.tasks.closed.length} 项，逾期 ${data.tasks.overdueCount} 项`,
+        `完成率 ${data.tasks.closureRate}%，完成 ${data.tasks.closed.length} 项，逾期 ${data.tasks.overdueCount} 项`,
         `进行中目标 ${data.goals.active.length} 个`,
         `新洞察 ${data.insights.length} 条`,
         `高分条目 ${data.topItems.length} 条`,
@@ -173,8 +173,8 @@ export function ReportGenerator() {
           {data && (
             <div className="stats" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', paddingTop: 'var(--sp-2)' }}>
               {[
-                [data.tasks.closureRate + '%', prevRate !== null ? '闭环率（' + deltaLabel(data.tasks.closureRate, prevRate) + '）' : '闭环率'],
-                [String(data.tasks.closed.length), '本期闭环'],
+                [data.tasks.closureRate + '%', prevRate !== null ? '完成率（' + deltaLabel(data.tasks.closureRate, prevRate) + '）' : '完成率'],
+                [String(data.tasks.closed.length), '本期完成'],
                 [String(data.goals.active.length), '进行中目标'],
                 [String(data.insights.length), '新增洞察'],
               ].map(([v, l]) => (
@@ -299,7 +299,7 @@ export function ReportGenerator() {
               snapshots.slice(0, 6).map((s) => (
                 <div className="kv" key={s.id}>
                   <span>{s.day.slice(5)} 生成</span>
-                  <b>闭环 {s.closureRate}% · 洞察 +{s.insightsCount}</b>
+                  <b>完成率 {s.closureRate}% · 洞察 +{s.insightsCount}</b>
                 </div>
               ))
             )}

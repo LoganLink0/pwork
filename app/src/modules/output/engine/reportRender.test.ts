@@ -30,7 +30,7 @@ describe('reportToMarkdown（输出 O1）', () => {
   it('五大板块齐全，数据正确嵌入', () => {
     const md = reportToMarkdown(mkData())
     expect(md).toContain('# PWORK 周报（近 7 天 · 至 2026-09-06）')
-    expect(md).toContain('闭环率 **33%**')
+    expect(md).toContain('完成率 **33%**')
     expect(md).toContain('✅ 完成任务甲')
     expect(md).toContain('◎ 完成周复盘闭环验证（期限 2026-09-06）')
     expect(md).toContain('💡 外部机会要进 SWOT 才能变成策略')
@@ -104,7 +104,7 @@ describe('reportToHtml（自包含 HTML）', () => {
     expect(html).toContain('100%')
     expect(html).toContain('&lt;b&gt;注入&lt;/b&gt;')
     expect(html).not.toContain('<b>注入</b>')
-    expect(html).toContain('任务闭环率')
+    expect(html).toContain('任务完成率')
   })
   it('条目外链只放行 http(s)：javascript: 与含引号的 URL 不进 href', () => {
     const html = reportToHtml(mkData({ topItems: [

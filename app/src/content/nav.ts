@@ -40,7 +40,7 @@ const MODULE_SKELETON: NavModule[] = [
   { key: 'input', icon: 'inbox', label: '输入', status: 'active', mark: 'mark-input' },
   { key: 'process', icon: 'cpu', label: '处理', status: 'active', mark: 'mark-process', to: '/process' },
   { key: 'output', icon: 'upload', label: '输出', status: 'active', mark: 'mark-output', to: '/output' },
-  { key: 'review', icon: 'repeat', label: '回路', status: 'built', mark: 'mark-review' },
+  { key: 'review', icon: 'repeat', label: '回顾', status: 'built', mark: 'mark-review' },
 ]
 
 /** 图标表（注册表只存数据，图标语义留在派生层） */
@@ -85,7 +85,7 @@ export const BOTTOM_NAV = [
   { to: '/', icon: 'today', label: '今日', end: true },
   { to: '/input/notes', icon: 'inbox', label: '输入' },
   { to: '/tasks', icon: 'tasks', label: '待办' },
-  { to: '/review', icon: 'repeat', label: '回路' },
+  { to: '/review', icon: 'repeat', label: '回顾' },
   { to: '/settings', icon: 'more', label: '更多' },
 ]
 
@@ -95,7 +95,7 @@ const MODULE_LABEL: Record<string, string> = {
   'module:input': '输入',
   'module:process': '处理',
   'module:output': '输出',
-  'module:review': '回路',
+  'module:review': '回顾',
 }
 
 export const PALETTE_PAGES: { to: string; icon: string; label: string; sub: string }[] = PAGE_REGISTRY.filter(

@@ -242,7 +242,7 @@ function PaletteDialog() {
       })),
       ...libraryHits.map((h) => ({
         key: `lib-${h.kind}-${h.id}`,
-        group: '全库检索',
+        group: '全部内容',
         icon: 'search',
         label: h.title,
         sub: `${KIND_LABEL[h.kind]} · ${h.sub}`,
@@ -255,7 +255,7 @@ function PaletteDialog() {
       ...(query.trim()
         ? [{
             key: 'ask-ai',
-            group: '问小 P（AI 全库问答）',
+            group: '问小 P（AI 问答）',
             icon: 'zap',
             label: `问问小 P：「${query.trim().slice(0, 30)}」`,
             sub: '小 P 去速记、条目、洞察里找答案',
@@ -300,7 +300,7 @@ function PaletteDialog() {
           <input
             ref={inputRef}
             value={query}
-            placeholder={via === 'littlep' ? '问小 P 一句话，或直接搜索全库…' : '搜索页面 / 速记 / 全库，或执行动作…'}
+            placeholder={via === 'littlep' ? '问小 P 一句话，或直接搜索你的全部内容…' : '搜索页面 / 速记 / 全部内容，或执行动作…'}
             onChange={(e) => {
               setQuery(e.target.value)
               setSel(0)
@@ -315,7 +315,7 @@ function PaletteDialog() {
           {ask.phase === 'asking' && (
             <div className="p-asking">
               <img src="favicon.svg" alt="" aria-hidden className="p-asking-mark" />
-              <span className="p-asking-text">正在全库里找（速记正文、条目摘要与批注、洞察全文）…</span>
+              <span className="p-asking-text">正在搜你的全部内容（速记正文、条目摘要与批注、洞察全文）…</span>
             </div>
           )}
           {ask.phase === 'error' && (

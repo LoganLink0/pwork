@@ -302,11 +302,11 @@ export function Dashboard() {
         </section>
         </div>
 
-        <aside className="wide-aside" aria-label="回路概览">
+        <aside className="wide-aside" aria-label="回顾概览">
           <div className="aside-card">
-            <h3>回路概览</h3>
+            <h3>回顾概览</h3>
             <div className="kv"><span>复盘档案</span><b>{reviews?.length ?? 0} 份</b></div>
-            <div className="kv"><span>行动闭环率</span><b>{closurePct}</b></div>
+            <div className="kv"><span>行动完成率</span><b>{closurePct}</b></div>
             <div className="kv"><span>行动项进行中</span><b>{open.length} 个</b></div>
             <div className="kv"><span>洞察卡累计</span><b>{insightCount} 条</b></div>
             <div className="kv"><span>待回访洞察</span><b>{dueCount} 条</b></div>

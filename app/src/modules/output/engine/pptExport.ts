@@ -46,8 +46,8 @@ function buildContentSlides(d: ReportData): SlideSpec[] {
       title: '本期关键数字',
       bullets: [],
       stats: [
-        [`${d.tasks.closureRate}%`, '任务闭环率'],
-        [String(d.tasks.closed.length), '本期闭环'],
+        [`${d.tasks.closureRate}%`, '任务完成率'],
+        [String(d.tasks.closed.length), '本期完成'],
         [String(d.goals.active.length), '进行中目标'],
         [String(d.insights.length), '新增洞察'],
       ],
@@ -58,8 +58,8 @@ function buildContentSlides(d: ReportData): SlideSpec[] {
       title: '任务',
       bullets: [
         ...d.tasks.closed.slice(0, 6).map((t) => `✅ ${t.title}`),
-        d.tasks.closed.length > 6 ? `（其余 ${d.tasks.closed.length - 6} 项已闭环任务略）` : '',
-        d.tasks.openCount > 0 ? `□ 未闭环 ${d.tasks.openCount} 项（逾期 ${d.tasks.overdueCount}）` : '',
+        d.tasks.closed.length > 6 ? `（其余 ${d.tasks.closed.length - 6} 项已完成任务略）` : '',
+        d.tasks.openCount > 0 ? `□ 未完成 ${d.tasks.openCount} 项（逾期 ${d.tasks.overdueCount}）` : '',
         d.tasks.droppedCount > 0 ? `× 放弃 ${d.tasks.droppedCount} 项（计入分母）` : '',
       ].filter(Boolean),
       stats: [],
@@ -112,7 +112,7 @@ export function buildReportSlides(d: ReportData, snapshots: ReportSnapshot[] = [
   if (snapshots.length >= 2) {
     slides.push({
       kind: 'chart',
-      title: '任务闭环率趋势',
+      title: '任务完成率趋势',
       bullets: [],
       stats: [],
       chart: {
